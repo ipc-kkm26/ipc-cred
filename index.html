@@ -1,0 +1,1799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="referrer" content="strict-origin-when-cross-origin" />
+<title>MOH Malaysia — IPC Medical Officer Credentialing Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script>    tailwind.config = {
+theme: {
+extend: {
+fontFamily: {
+sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif']
+},
+colors: {
+moh: {
+50: '#eef7f8',
+100: '#d5ebee',
+200: '#afd7dd',
+500: '#16758c',
+600: '#136073',
+700: '#0F4C5C',
+800: '#0b3a47',
+900: '#072730'
+},
+gold: {
+100: '#fef6db',
+500: '#B8860B',
+600: '#9A7008'
+}
+}
+}
+}
+};</script>
+<style>    body {
+font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+background-color: #f8fafc;
+color: #0f172a;
+overflow-x: hidden;
+}
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: #f1f5f9; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+#malaysia-map {
+width: 100%;
+height: 460px;
+z-index: 1;
+background: #e2e8f0;
+}
+@media (max-width: 640px) {
+#malaysia-map { height: 360px; }
+}
+.leaflet-popup-content-wrapper {
+border-radius: 14px !important;
+box-shadow: 0 12px 30px -6px rgba(15, 23, 42, 0.24) !important;
+font-family: 'Inter', sans-serif !important;
+}
+.leaflet-popup-content {
+margin: 12px 14px !important;
+}
+.ipc-map-marker {
+border-radius: 9999px;
+border: 2px solid #ffffff;
+box-shadow: 0 3px 10px rgba(15, 23, 42, 0.28);
+cursor: pointer;
+display: flex;
+align-items: center;
+justify-content: center;
+color: #ffffff;
+font-family: 'Inter', sans-serif;
+font-weight: 800;
+transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.ipc-map-marker:hover {
+transform: scale(1.16);
+box-shadow: 0 6px 16px rgba(15, 23, 42, 0.36);
+}</style>
+</head>
+<body class="min-h-screen flex flex-col">
+<div id="data-mode-banner" class="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs px-4 py-2">
+<div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
+<span id="data-mode-text">
+<strong>Preview / Demo Mode:</strong> Displaying realistic sample data. Paste your Sanitized Public Google Sheet ID into <code>PORTAL_CONFIG</code> inside <code>index.html</code> to go live.
+</span>
+</div>
+<div class="flex items-center gap-2">
+<button onclick="openConnectModal()" class="px-2.5 py-1 rounded-lg bg-amber-200/80 hover:bg-amber-300 text-amber-950 font-semibold transition">
+Test Live Sheet ID
+</button>
+<button onclick="refreshLiveData()" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-semibold transition">
+Reload Data
+</button>
+</div>
+</div>
+</div>
+<header class="bg-gradient-to-r from-moh-900 via-moh-800 to-moh-700 text-white shadow-lg sticky top-0 z-30">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5">
+<div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0 shadow-inner">
+<svg class="w-6 h-6 text-amber-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+</svg>
+</div>
+<div>
+<div class="flex flex-wrap items-center gap-2">
+<h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">
+MOH IPC Medical Officer Credentialing Portal
+</h1>
+<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-400/20 text-amber-200 border border-amber-300/30">
+1st Ed. 2026
+</span>
+</div>
+<p class="text-[11px] sm:text-xs text-moh-100/90">
+Infection Prevention &amp; Control Unit &bull; Medical Development Division &bull; Ministry of Health Malaysia
+</p>
+</div>
+</div>
+<nav class="flex items-center gap-1 overflow-x-auto pb-0.5 lg:pb-0 bg-moh-900/60 p-1 rounded-2xl border border-white/10" role="tablist">
+<button onclick="switchTab('verify')" id="nav-verify" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold transition bg-white text-moh-800 shadow-sm">
+Status &amp; QR Verifier
+</button>
+<button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold transition text-slate-200 hover:bg-white/10">
+National Map &amp; Stats
+</button>
+<button onclick="switchTab('submit')" id="nav-submit" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold transition text-slate-200 hover:bg-white/10">
+Apply / Renew &amp; PDF Merger
+</button>
+<button onclick="switchTab('trainee')" id="nav-trainee" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold transition text-slate-200 hover:bg-white/10">
+Trainee Companion (20 Modules)
+</button>
+<button onclick="switchTab('directory')" id="nav-directory" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold transition text-slate-200 hover:bg-white/10">
+46 Hospitals &amp; Supervisors
+</button>
+</nav>
+</div>
+</div>
+</header>
+<section id="qr-verification-hero" class="hidden bg-slate-900/5 border-b border-slate-200 px-4 sm:px-6 py-5">
+<div class="max-w-4xl mx-auto">
+<div id="qr-result-card" class="bg-white rounded-3xl shadow-xl border-2 p-5 sm:p-6 relative overflow-hidden">
+</div>
+</div>
+</section>
+<main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+<section id="tab-verify" class="tab-section space-y-6">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+<div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col justify-between space-y-4">
+<div>
+<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-moh-50 border border-moh-200 text-moh-800 text-[11px] font-bold mb-2">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+Public National IPC Registry (Zero PII Exposed)
+</div>
+<h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+Check Credentialing Status &amp; Deadlines
+</h2>
+<p class="text-xs sm:text-sm text-slate-500 mt-1">
+Search by Medical Officer name, MMC number, hospital, state, or certificate serial number to check live validity, 18-month training deadlines, and renewal eligibility.
+</p>
+</div>
+<div class="space-y-3">
+<div class="relative">
+<svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+</svg>
+<input type="text" id="registry-search-input" oninput="renderRegistryList()"
+placeholder="Type doctor name, MMC No., hospital (e.g. Sungai Buloh), or MOH/IPC/CC/..."
+class="w-full pl-11 pr-10 py-3 rounded-2xl border border-slate-300 bg-slate-50/70 focus:bg-white text-sm focus:ring-2 focus:ring-moh-600 focus:border-moh-600 focus:outline-none transition" />
+<button onclick="clearSearchFilters()" title="Clear search" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-lg font-bold px-1">&times;</button>
+</div>
+<div class="flex flex-wrap items-center gap-1.5" id="status-filter-chips">
+<button onclick="setStatusFilter('ALL')" data-filter="ALL" class="filter-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-moh-700 text-white transition">All Records</button>
+<button onclick="setStatusFilter('VALID')" data-filter="VALID" class="filter-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Valid Certified</button>
+<button onclick="setStatusFilter('RENEWAL')" data-filter="RENEWAL" class="filter-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Renewal / Grace</button>
+<button onclick="setStatusFilter('TRAINING')" data-filter="TRAINING" class="filter-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">In Training (18m)</button>
+<button onclick="setStatusFilter('PENDING')" data-filter="PENDING" class="filter-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Pending / Appeals</button>
+<span id="active-state-chip" class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-100 text-indigo-800">
+<span id="active-state-chip-label"></span>
+<button onclick="clearStateFilter()" class="hover:text-indigo-950 font-extrabold">&times;</button>
+</span>
+</div>
+</div>
+</div>
+<div class="lg:col-span-5 bg-gradient-to-br from-moh-800 to-moh-900 text-white rounded-3xl shadow-md p-5 sm:p-6 flex flex-col justify-between space-y-4">
+<div>
+<div class="flex items-center justify-between gap-2 mb-1.5">
+<span class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Official Authenticity Check</span>
+<button onclick="runDemoQrVerification()" class="text-[11px] underline text-moh-100 hover:text-white">Try Demo QR Check</button>
+</div>
+<h3 class="text-lg font-extrabold tracking-tight">Verify Printed / PDF Certificate</h3>
+<p class="text-xs text-moh-100/85 mt-1">
+Scan the QR code on any MOH IPC Certificate, or enter both the <strong>Certificate Serial No.</strong> and <strong>6-Character Verification Code</strong> below.
+</p>
+</div>
+<div class="space-y-2.5">
+<div>
+<label class="block text-[11px] font-semibold text-moh-100 mb-1">Certificate Serial Number</label>
+<input type="text" id="verify-serial-input" placeholder="e.g. MOH/IPC/CC/2027/001"
+class="w-full rounded-xl bg-white/10 border border-white/20 px-3.5 py-2.5 text-xs font-mono text-white placeholder-white/50 focus:bg-white/15 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+</div>
+<div class="flex flex-col sm:flex-row gap-2">
+<div class="flex-1">
+<label class="block text-[11px] font-semibold text-moh-100 mb-1">6-Char Verification Code (Anti-Forgery)</label>
+<input type="text" id="verify-token-input" placeholder="e.g. K8M4P9" maxlength="10"
+class="w-full rounded-xl bg-white/10 border border-white/20 px-3.5 py-2.5 text-xs font-mono uppercase text-white placeholder-white/50 focus:bg-white/15 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+</div>
+<div class="flex items-end">
+<button onclick="manualVerifyCertificate()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-moh-900 font-extrabold text-xs shadow-sm transition">
+Verify Now
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="flex flex-wrap items-center justify-between gap-2 px-1">
+<div class="text-xs font-semibold text-slate-600">
+Showing <span id="registry-count-label" class="font-extrabold text-moh-800">0</span> record(s)
+</div>
+<div class="text-[11px] text-slate-500">
+Privacy Policy: IC numbers, emails, and phone numbers are strictly locked in the private MOH registry and never published online.
+</div>
+</div>
+<div id="registry-results-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+</div>
+</section>
+<section id="tab-dashboard" class="tab-section hidden space-y-6">
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+<div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Active Certified</div>
+<div id="kpi-valid" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">0</div>
+<div class="text-[11px] text-slate-500 mt-0.5">Valid 3-year credential</div>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+<div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Active Trainees</div>
+<div id="kpi-trainees" class="text-2xl sm:text-3xl font-extrabold text-sky-700 mt-1">0</div>
+<div class="text-[11px] text-slate-500 mt-0.5">18-month programme</div>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+<div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Renewal / Grace</div>
+<div id="kpi-renewal" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">0</div>
+<div class="text-[11px] text-slate-500 mt-0.5">&le;6m pre-expiry / &le;12m grace</div>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+<div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Phase I Hospitals</div>
+<div id="kpi-hospitals" class="text-2xl sm:text-3xl font-extrabold text-moh-700 mt-1">46</div>
+<div class="text-[11px] text-slate-500 mt-0.5">MOH (39) &bull; MOHE (6) &bull; MOD (1)</div>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 col-span-2 sm:col-span-1">
+<div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">States Covered</div>
+<div id="kpi-states" class="text-2xl sm:text-3xl font-extrabold text-indigo-700 mt-1">0</div>
+<div class="text-[11px] text-slate-500 mt-0.5">Across 16 states &amp; FTs</div>
+</div>
+</div>
+<div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+<div class="p-4 sm:p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+<div>
+<h2 class="text-base sm:text-lg font-extrabold text-slate-900">
+Interactive National IPC Coverage Map
+</h2>
+<p class="text-xs text-slate-500">
+Click any Malaysian State bubble or Phase I Hospital pin to inspect officer counts and filter the directory.
+</p>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+<button onclick="setMapLayerMode('states')" id="map-layer-states" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-moh-700 text-white shadow-sm transition">
+By State (16)
+</button>
+<button onclick="setMapLayerMode('hospitals')" id="map-layer-hospitals" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+46 Phase I Hospitals
+</button>
+</div>
+<div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 text-xs" title="Switch Map Style">
+<button onclick="setBasemap('esri_street')" id="map-style-esri_street" class="px-2.5 py-1 rounded-lg font-bold bg-white text-moh-800 shadow-sm transition">Street</button>
+<button onclick="setBasemap('esri_gray')" id="map-style-esri_gray" class="px-2.5 py-1 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition">Minimal</button>
+<button onclick="setBasemap('osm')" id="map-style-osm" class="px-2.5 py-1 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition">OSM</button>
+</div>
+<div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 text-xs">
+<button onclick="zoomMapRegion('all')" class="px-2.5 py-1 rounded-lg font-semibold text-slate-700 hover:bg-white transition">All MY</button>
+<button onclick="zoomMapRegion('peninsular')" class="px-2.5 py-1 rounded-lg font-semibold text-slate-700 hover:bg-white transition">Peninsular</button>
+<button onclick="zoomMapRegion('klang')" class="px-2.5 py-1 rounded-lg font-semibold text-slate-700 hover:bg-white transition">Klang Valley</button>
+<button onclick="zoomMapRegion('borneo')" class="px-2.5 py-1 rounded-lg font-semibold text-slate-700 hover:bg-white transition">Sabah &amp; Sarawak</button>
+</div>
+</div>
+</div>
+<div class="relative">
+<div id="malaysia-map"></div>
+<div id="map-legend" class="absolute bottom-3 left-3 z-[400] bg-white/95 backdrop-blur-sm border border-slate-200 rounded-2xl px-3 py-2 shadow-md text-[11px] space-y-1">
+</div>
+</div>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+<div class="lg:col-span-5 space-y-5">
+<div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4">
+<h3 class="text-sm font-extrabold text-slate-900">Distribution by Healthcare Sector</h3>
+<div id="sector-bars-container" class="space-y-3">
+</div>
+</div>
+<div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-3">
+<h3 class="text-sm font-extrabold text-slate-900">Supervision Implementation Model</h3>
+<div id="phase-bars-container" class="space-y-3">
+</div>
+<p class="text-[11px] text-slate-500 pt-1">
+Aligned with Circular <strong>KKM.600-1/3/313 JLD 3 (63)</strong> effective 1 January 2027: Phase I (Onsite Supervision at 46 listed hospitals) &amp; Phase II (Hybrid Cluster Out-of-Site Supervision).
+</p>
+</div>
+</div>
+<div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 shadow-sm p-5">
+<div class="flex items-center justify-between mb-3">
+<h3 class="text-sm font-extrabold text-slate-900">Workforce Breakdown by State / Federal Territory</h3>
+<span class="text-[11px] text-slate-500">Click any row to filter registry</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left text-xs">
+<thead>
+<tr class="border-b border-slate-200 text-[11px] uppercase text-slate-500">
+<th class="py-2 pr-3">State / FT</th>
+<th class="py-2 px-2 text-center">Certified</th>
+<th class="py-2 px-2 text-center">Trainees</th>
+<th class="py-2 px-2 text-center">Renewal</th>
+<th class="py-2 pl-2 text-right">Phase I Hosp.</th>
+</tr>
+</thead>
+<tbody id="state-breakdown-tbody" class="divide-y divide-slate-100">
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</section>
+<section id="tab-submit" class="tab-section hidden space-y-6">
+<div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+<div>
+<h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Official Online Submission Forms (MOH 2026 Aligned)</h2>
+<p class="text-xs sm:text-sm text-slate-500 mt-1">
+All physical endorsements (Supervisor &amp; Hospital Director / Head of ICU chops) remain on your signed PDF Annex forms. Merge your PDFs using the offline tool below before uploading.
+</p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div class="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-3">
+<div>
+<div class="flex items-center justify-between gap-2">
+<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-moh-100 text-moh-800">Stage 1 &bull; Annex I</span>
+<span class="text-[11px] font-semibold text-slate-500">Min. 3m IPC service</span>
+</div>
+<h3 class="text-sm font-extrabold text-slate-900 mt-2">New Enrollment Application</h3>
+<p class="text-xs text-slate-600 mt-1 leading-relaxed">
+For MOH, MOHE, and MOD Medical Officers applying for the 18-month IPC credentialing programme. Requires signed &amp; chopped Annex I (Applicant, Supervisor &amp; Hospital Director / Head of ICU).
+</p>
+</div>
+<button onclick="openConfiguredForm('FORM1_ANNEX1_URL', 'Form 1 (Annex I New Enrollment)')" class="w-full py-2.5 px-4 rounded-xl bg-moh-700 hover:bg-moh-800 text-white text-xs font-bold transition">
+Launch Form 1 (Annex I) &nearr;
+</button>
+</div>
+<div class="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-3">
+<div>
+<div class="flex items-center justify-between gap-2">
+<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800">Stage 2 &bull; Annex II</span>
+<span class="text-[11px] font-semibold text-slate-500">Within 18 months</span>
+</div>
+<h3 class="text-sm font-extrabold text-slate-900 mt-2">Training Completion Packet</h3>
+<p class="text-xs text-slate-600 mt-1 leading-relaxed">
+Upload your verified Annex II Logbook (Final Assessment "Pass"), 20 Theoretical Module certificates, 2 Moderator Presentation Grading Sheets (PBL &amp; Evidence Review), and Multimodal QIA HIACC report.
+</p>
+</div>
+<button onclick="openConfiguredForm('FORM2_COMPLETION_URL', 'Form 2 (Annex II Completion Packet)')" class="w-full py-2.5 px-4 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold transition">
+Launch Form 2 (Completion Packet) &nearr;
+</button>
+</div>
+<div class="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-3">
+<div>
+<div class="flex items-center justify-between gap-2">
+<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900">Stage 3 &bull; Annex IV</span>
+<span class="text-[11px] font-semibold text-slate-500">&ge;6m before expiry</span>
+</div>
+<h3 class="text-sm font-extrabold text-slate-900 mt-2">3-Year Renewal of Credentialing</h3>
+<p class="text-xs text-slate-600 mt-1 leading-relaxed">
+Renew active credentials for another 3 years. Upload signed Annex IV (Supervisor &amp; Director endorsed), current-year APC, copy of expiring certificate, and ongoing IPC CPD records. <em>(&gt;12m expired requires fresh Annex I).</em>
+</p>
+</div>
+<button onclick="openConfiguredForm('FORM3_RENEWAL_URL', 'Form 3 (Annex IV Renewal)')" class="w-full py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">
+Launch Form 3 (Annex IV Renewal) &nearr;
+</button>
+</div>
+<div class="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-3">
+<div>
+<div class="flex items-center justify-between gap-2">
+<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-900">Section VIII &amp; X</span>
+<span class="text-[11px] font-semibold text-slate-500">Appeals within 1 month</span>
+</div>
+<h3 class="text-sm font-extrabold text-slate-900 mt-2">Appeals, Extensions &amp; Hospital Transfers</h3>
+<p class="text-xs text-slate-600 mt-1 leading-relaxed">
+Official timestamped intake for Section X formal appeals (1-month window), Section VIII training extensions (&gt;18 months), or Hospital / Supervisor transfer notifications (Pertukaran).
+</p>
+</div>
+<button onclick="openConfiguredForm('FORM4_APPEALS_URL', 'Form 4 (Appeals, Extensions & Transfers)')" class="w-full py-2.5 px-4 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold transition">
+Launch Form 4 (Appeals / Extensions) &nearr;
+</button>
+</div>
+</div>
+</div>
+<div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+<div class="flex flex-wrap items-start justify-between gap-3">
+<div>
+<div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold mb-1.5">
+100% Private &bull; Processed Locally in Your Browser (Zero Server Upload)
+</div>
+<h3 class="text-base sm:text-lg font-extrabold text-slate-900">Built-In PDF Packet Merger for Doctors</h3>
+<p class="text-xs text-slate-500 mt-0.5">
+Combine your 20 WHO Academy certificates, signed Annex forms, APC, or QIA reports into one clean PDF before uploading to Google Forms (keeps files under the 10MB upload limit).
+</p>
+</div>
+<span id="pdf-size-badge" class="px-3 py-1 rounded-xl bg-slate-100 border border-slate-200 text-xs font-mono font-bold text-slate-700">
+0 files &bull; 0.00 MB
+</span>
+</div>
+<label for="pdf-file-input" class="block border-2 border-dashed border-moh-200 hover:border-moh-600 bg-moh-50/40 hover:bg-moh-50 rounded-2xl p-6 text-center cursor-pointer transition">
+<input type="file" id="pdf-file-input" accept="application/pdf" multiple onchange="handlePdfFilesSelected(event)" class="hidden" />
+<svg class="w-9 h-9 text-moh-600 mx-auto mb-2" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
+</svg>
+<div class="text-sm font-bold text-moh-900">Click to select PDF files to merge (multiple allowed)</div>
+<div class="text-xs text-slate-500 mt-0.5">Order them below, then download a single merged PDF packet.</div>
+</label>
+<div id="pdf-files-list" class="space-y-2"></div>
+<div id="pdf-size-warning" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+<strong>Heads-up:</strong> Total size exceeds 10 MB (Google Forms single-file upload cap). For Form 2 Completion Packets, split into 3 smaller PDFs (Logbook, 20 Certs, Presentations+QIA) or scan at 150 DPI grayscale.
+</div>
+<div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+<div class="flex items-center gap-2 flex-1 min-w-[220px]">
+<label class="text-xs font-semibold text-slate-600 whitespace-nowrap">Output Filename:</label>
+<input type="text" id="pdf-output-name" value="IPC_Submission_Packet.pdf"
+class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-moh-600 focus:outline-none" />
+</div>
+<div class="flex items-center gap-2">
+<button onclick="clearPdfQueue()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+Clear List
+</button>
+<button onclick="mergeAndDownloadPdfs()" id="btn-merge-pdf" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+Merge &amp; Download PDF
+</button>
+</div>
+</div>
+</div>
+</section>
+<section id="tab-trainee" class="tab-section hidden space-y-6">
+<div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div>
+<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-moh-100 text-moh-800">Annex II Self-Tracker &bull; Saved Locally on Your Device</span>
+<h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1.5">Trainee Logbook &amp; 20-Module WHO Academy Companion</h2>
+<p class="text-xs text-slate-500 mt-1">
+Click any official WHO Academy / Hand Hygiene Australia module link directly below and tick items off as you collect certificates over your 18-month training period.
+</p>
+</div>
+<div class="bg-moh-50 border border-moh-200 rounded-2xl p-4 min-w-[240px]">
+<div class="flex items-center justify-between text-xs font-bold text-moh-900 mb-1.5">
+<span>Overall Annex II Progress</span>
+<span id="trainee-overall-pct">0%</span>
+</div>
+<div class="w-full bg-white rounded-full h-3 overflow-hidden border border-moh-200">
+<div id="trainee-overall-bar" class="bg-emerald-600 h-full transition-all duration-300" style="width:0%"></div>
+</div>
+<div class="flex justify-between items-center mt-2">
+<span id="trainee-overall-counts" class="text-[11px] text-moh-800 font-medium">0 / 32 milestones ticked</span>
+<button onclick="resetTraineeTracker()" class="text-[11px] text-rose-600 hover:underline font-semibold">Reset</button>
+</div>
+</div>
+</div>
+</div>
+<div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+<div>
+<h3 class="text-base font-extrabold text-slate-900">1. Theoretical Training — 20 Compulsory Modules (Annex II pp. 2–5)</h3>
+<p class="text-xs text-slate-500">Retain all Record of Achievement certificates to merge into Form 2 upon completion.</p>
+</div>
+<span id="theo-count-pill" class="px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-bold">0 / 20 Completed</span>
+</div>
+<div id="theoretical-modules-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+</div>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+<div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-3">
+<h3 class="text-sm font-extrabold text-slate-900 border-b border-slate-100 pb-2">2. Practical Tasks &amp; Lab Attachment (Annex II pp. 6–13)</h3>
+<div id="practical-milestones-list" class="space-y-2"></div>
+</div>
+<div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4">
+<h3 class="text-sm font-extrabold text-slate-900 border-b border-slate-100 pb-2">3. Live Online Sessions, Presentations &amp; QIA (Annex II pp. 14–16)</h3>
+<div id="capstone-milestones-list" class="space-y-2"></div>
+<div class="p-4 rounded-2xl bg-moh-50 border border-moh-200 space-y-2">
+<div class="text-xs font-extrabold text-moh-900">Official Live Online Learning Reflection Form</div>
+<p class="text-[11.5px] text-moh-800 leading-relaxed">
+Per Annex II Page 14, submit your reflection via the official MOH Google Form after attending each live online session (linked automatically to Secretariat records).
+</p>
+<a href="https://forms.gle/jnwVE7z3TAZuXMjF7" target="_blank" rel="noopener noreferrer"
+class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-moh-700 hover:bg-moh-800 text-white text-xs font-bold transition">
+Open Live Session Attendance Form &nearr;
+</a>
+</div>
+</div>
+</div>
+</section>
+<section id="tab-directory" class="tab-section hidden space-y-6">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div class="bg-moh-800 text-white rounded-3xl p-5 shadow-sm">
+<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-400/20 text-amber-200">Phase I &bull; Effective 1 Jan 2027</span>
+<h3 class="text-base font-extrabold mt-2">Onsite Supervision (46 Listed Facilities)</h3>
+<p class="text-xs text-moh-100/90 mt-1 leading-relaxed">
+Conducted in 39 MOH hospitals, 6 MOHE university hospitals, and 1 MOD hospital equipped with qualified onsite IPC Supervisors (ID Specialist, Medical Microbiologist, or formal IPC-trained specialist with &ge;5 yrs IPC leadership).
+</p>
+</div>
+<div class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm">
+<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-100 text-indigo-800">Phase II &bull; Cluster Model</span>
+<h3 class="text-base font-extrabold text-slate-900 mt-2">Out-of-Site Cluster Supervision</h3>
+<p class="text-xs text-slate-600 mt-1 leading-relaxed">
+For facilities without onsite IPC specialists. Candidates are supervised by an IPC Supervisor at a lead hospital within the same hospital cluster via a hybrid model (virtual case reviews/PBL + scheduled physical lab/CSSU/AMS attachments).
+</p>
+</div>
+</div>
+<div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4">
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div>
+<h3 class="text-base font-extrabold text-slate-900">Approved IPC Credentialing Supervisors Directory</h3>
+<p class="text-xs text-slate-500">NSR-registered specialists verified by MOH IPC Unit (private phone/email hidden).</p>
+</div>
+<input type="text" id="sup-search-input" oninput="renderSupervisorsTable()" placeholder="Search supervisor, specialty, or hospital..."
+class="w-full sm:w-72 rounded-xl border border-slate-300 px-3 py-2 text-xs focus:ring-2 focus:ring-moh-600 focus:outline-none" />
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left text-xs">
+<thead>
+<tr class="border-b border-slate-200 bg-slate-50 text-[11px] uppercase text-slate-500">
+<th class="py-2.5 px-3">Supervisor Name</th>
+<th class="py-2.5 px-3">NSR / MMC</th>
+<th class="py-2.5 px-3">Specialty</th>
+<th class="py-2.5 px-3">Hospital &amp; State</th>
+<th class="py-2.5 px-3 text-center">Cluster Ready</th>
+<th class="py-2.5 px-3 text-center">Active Trainees</th>
+</tr>
+</thead>
+<tbody id="supervisors-tbody" class="divide-y divide-slate-100"></tbody>
+</table>
+</div>
+</div>
+<div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4">
+<div class="flex flex-wrap items-center justify-between gap-3">
+<div>
+<h3 class="text-base font-extrabold text-slate-900">Official Phase I Hospitals List (Lampiran Circular KKM.600-1/3/313 JLD 3 (63))</h3>
+<p class="text-xs text-slate-500">All 46 gazetted onsite supervision hospitals across MOH, MOHE, and MOD.</p>
+</div>
+<div class="flex flex-wrap gap-2">
+<select id="hosp-sector-filter" onchange="renderHospitalsTable()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold bg-white focus:outline-none">
+<option value="ALL">All Sectors (46)</option>
+<option value="MOH">MOH Hospitals (39)</option>
+<option value="MOHE">MOHE University (6)</option>
+<option value="MOD">MOD Armed Forces (1)</option>
+</select>
+<input type="text" id="hosp-search-input" oninput="renderHospitalsTable()" placeholder="Search hospital or state..."
+class="w-full sm:w-60 rounded-xl border border-slate-300 px-3 py-2 text-xs focus:ring-2 focus:ring-moh-600 focus:outline-none" />
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left text-xs">
+<thead>
+<tr class="border-b border-slate-200 bg-slate-50 text-[11px] uppercase text-slate-500">
+<th class="py-2.5 px-3 w-12">#</th>
+<th class="py-2.5 px-3">Hospital Name</th>
+<th class="py-2.5 px-3">State / FT</th>
+<th class="py-2.5 px-3">Sector</th>
+<th class="py-2.5 px-3">Implementation Phase</th>
+</tr>
+</thead>
+<tbody id="hospitals-tbody" class="divide-y divide-slate-100"></tbody>
+</table>
+</div>
+</div>
+</section>
+</main>
+<footer class="bg-white border-t border-slate-200 mt-10 py-6 px-4 sm:px-6 text-xs text-slate-500">
+<div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+<div>
+<div class="font-bold text-slate-800">Infection Prevention and Control (IPC) Unit &bull; Medical Development Division &bull; Ministry of Health Malaysia</div>
+<div class="mt-0.5">Level 4, Block E1, Complex E, Precinct 1, 62590 Putrajaya &bull; Tel: 03-8883 1180</div>
+<div class="mt-0.5 text-[11px]">Focal Officers (Ref: KKM.600-1/3/313 JLD 3 (63)): Dr. Nor Farah binti Bakhtiar (farah.bakhtiar@moh.gov.my) &bull; Dr. Farah Syazana binti Aspar (farahsyazana@moh.gov.my)</div>
+</div>
+<div class="text-[11px] sm:text-right">
+<div>Aligned with WHO Global Action Plan on IPC (2024–2030)</div>
+<div>Powered by Leaflet &bull; Esri &amp; OpenStreetMap &bull; Zero-Backend Static Portal</div>
+</div>
+</div>
+</footer>
+<div id="modal-connect" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+<div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-5 sm:p-6 space-y-4 border border-slate-200">
+<div class="flex items-center justify-between">
+<h3 class="text-base font-extrabold text-slate-900">Connect / Test Live Sanitized Public Sheet</h3>
+<button onclick="closeConnectModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+</div>
+<p class="text-xs text-slate-600 leading-relaxed">
+Paste your <strong>Sanitized Public Google Sheet URL or ID</strong> (from <code>Setup_Log</code>) to preview live Google Sheets data immediately in this browser. To make it permanent for all doctors on GitHub Pages, paste the ID into <code>PORTAL_CONFIG.PUBLIC_SHEET_ID</code> inside <code>index.html</code>.
+</p>
+<div>
+<label class="block text-xs font-bold text-slate-700 mb-1">Public Google Sheet ID or Full URL</label>
+<input type="text" id="input-live-sheet-id" placeholder="e.g. 1AbCdEfGhIjKlMnOpQrStUvWxYz... or full docs.google.com URL"
+class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs font-mono focus:ring-2 focus:ring-moh-600 focus:outline-none" />
+</div>
+<div class="flex justify-end gap-2 pt-1">
+<button onclick="resetToDemoSheet()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Use Demo Data</button>
+<button onclick="closeConnectModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancel</button>
+<button onclick="applyLiveSheetId()" class="px-4 py-2 rounded-xl bg-moh-700 hover:bg-moh-800 text-white text-xs font-bold">Connect Live Sheet</button>
+</div>
+</div>
+</div>
+<div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+<script>    const PORTAL_CONFIG = {
+PUBLIC_SHEET_ID: '1Awufnlp9PQVDjSLfPcWPwxMGqsr-QLA1Lo7UlmvTEtE',
+FORM1_ANNEX1_URL: 'https://docs.google.com/forms/d/e/1FAIpQLSfdR3yimCgCi60zE1N7PtTvC2SgCp1u7fuNhE--BIqXgHT8Eg/viewform',
+FORM2_COMPLETION_URL: 'https://docs.google.com/forms/d/e/1FAIpQLSe54pQaTGintOejvJ1kd2Bvnd8dthPr8Q6bGga9IVNQvIAXAg/viewform',
+FORM3_RENEWAL_URL: 'https://docs.google.com/forms/d/e/1FAIpQLSc0EQu7nM1aR5txB_JnocOKZuuERdiag_cN8fKXTtXLqfAP4Q/viewform',
+FORM4_APPEALS_URL: 'https://docs.google.com/forms/d/e/1FAIpQLScBNHXu5vt8zsCi-MFbcL-OITde4sQVHVAFuVvqxe-qFdIkQA/viewform',
+LIVE_SESSIONS_FORM_URL: 'https://forms.gle/jnwVE7z3TAZuXMjF7'
+};
+function buildGvizCsvUrl(sheetId, tabName) {
+return `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}`;
+}
+const STATE_COORDS = {
+'Perlis':           [6.4449, 100.2048],
+'Kedah':            [6.1184, 100.3685],
+'Pulau Pinang':     [5.4141, 100.3288],
+'Perak':            [4.5975, 101.0901],
+'Selangor':         [3.0738, 101.5183],
+'W.P. Kuala Lumpur':[3.1390, 101.6869],
+'W.P. Putrajaya':   [2.9264, 101.6964],
+'Negeri Sembilan':  [2.7258, 101.9424],
+'Melaka':           [2.1896, 102.2501],
+'Johor':            [1.4927, 103.7414],
+'Pahang':           [3.8126, 103.3256],
+'Terengganu':       [5.3117, 103.1324],
+'Kelantan':         [6.1254, 102.2381],
+'Sabah':            [5.9788, 116.0753],
+'W.P. Labuan':      [5.2831, 115.2308],
+'Sarawak':          [1.5533, 110.3592]
+};
+const PHASE1_HOSPITALS_DEFAULT = [
+{ no: 1,  name: 'Hospital Kuala Lumpur', state: 'W.P. Kuala Lumpur', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 3.1714, lng: 101.7016 },
+{ no: 2,  name: 'Hospital Tuanku Fauziah', state: 'Perlis', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 6.4408, lng: 100.1912 },
+{ no: 3,  name: 'Hospital Sultanah Bahiyah, Alor Setar', state: 'Kedah', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 6.1489, lng: 100.4063 },
+{ no: 4,  name: 'Hospital Pulau Pinang', state: 'Pulau Pinang', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 5.4172, lng: 100.3114 },
+{ no: 5,  name: 'Hospital Raja Permaisuri Bainun, Ipoh', state: 'Perak', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 4.6038, lng: 101.0906 },
+{ no: 6,  name: 'Hospital Tengku Ampuan Rahimah, Klang', state: 'Selangor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 3.0197, lng: 101.4401 },
+{ no: 7,  name: "Hospital Tuanku Ja'afar, Seremban", state: 'Negeri Sembilan', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 2.7087, lng: 101.9442 },
+{ no: 8,  name: 'Hospital Melaka', state: 'Melaka', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 2.2173, lng: 102.2614 },
+{ no: 9,  name: 'Hospital Sultanah Aminah, Johor Bahru', state: 'Johor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 1.4586, lng: 103.7458 },
+{ no: 10, name: 'Hospital Tengku Ampuan Afzan, Kuantan', state: 'Pahang', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 3.8007, lng: 103.3212 },
+{ no: 11, name: 'Hospital Sultanah Nur Zahirah, Kuala Terengganu', state: 'Terengganu', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 5.3249, lng: 103.1516 },
+{ no: 12, name: 'Hospital Raja Perempuan Zainab II, Kota Bharu', state: 'Kelantan', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 6.1246, lng: 102.2458 },
+{ no: 13, name: 'Hospital Queen Elizabeth, Kota Kinabalu', state: 'Sabah', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 5.9585, lng: 116.0736 },
+{ no: 14, name: 'Hospital Umum Sarawak', state: 'Sarawak', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 1.5439, lng: 110.3396 },
+{ no: 15, name: 'Hospital Putrajaya', state: 'W.P. Putrajaya', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 2.9293, lng: 101.6743 },
+{ no: 16, name: 'Hospital Sultan Abdul Halim, Sg. Petani', state: 'Kedah', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 5.6695, lng: 100.5177 },
+{ no: 17, name: 'Hospital Kulim', state: 'Kedah', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 5.3941, lng: 100.5732 },
+{ no: 18, name: 'Hospital Seberang Jaya', state: 'Pulau Pinang', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 5.3945, lng: 100.4083 },
+{ no: 19, name: 'Hospital Taiping', state: 'Perak', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 4.8530, lng: 100.7376 },
+{ no: 20, name: 'Hospital Teluk Intan', state: 'Perak', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 4.0063, lng: 101.0401 },
+{ no: 21, name: 'Hospital Selayang', state: 'Selangor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 3.2423, lng: 101.6462 },
+{ no: 22, name: 'Hospital Sultan Idris Shah, Serdang', state: 'Selangor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 2.9765, lng: 101.7200 },
+{ no: 23, name: 'Hospital Ampang', state: 'Selangor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 3.1282, lng: 101.7634 },
+{ no: 24, name: 'Hospital Sungai Buloh', state: 'Selangor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 3.2199, lng: 101.5831 },
+{ no: 25, name: 'Hospital Tengku Permaisuri Norashikin, Kajang', state: 'Selangor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 2.9930, lng: 101.7927 },
+{ no: 26, name: 'Hospital Shah Alam', state: 'Selangor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 3.0713, lng: 101.4897 },
+{ no: 27, name: 'Hospital Sultan Ismail, Johor Bahru', state: 'Johor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 1.5467, lng: 103.7908 },
+{ no: 28, name: 'Hospital Pakar Sultanah Fatimah, Muar', state: 'Johor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 2.0574, lng: 102.5743 },
+{ no: 29, name: 'Hospital Sultanah Nora Ismail, Batu Pahat', state: 'Johor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 1.8384, lng: 102.9410 },
+{ no: 30, name: 'Hospital Sultan Haji Ahmad Shah, Temerloh', state: 'Pahang', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 3.4557, lng: 102.4534 },
+{ no: 31, name: 'Hospital Sultan Ismail Petra, Kuala Krai', state: 'Kelantan', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 5.5152, lng: 102.2121 },
+{ no: 32, name: 'Hospital Queen Elizabeth II', state: 'Sabah', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 5.9565, lng: 116.0897 },
+{ no: 33, name: 'Hospital Duchess of Kent, Sandakan', state: 'Sabah', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 5.8471, lng: 118.1008 },
+{ no: 34, name: 'Hospital Tawau', state: 'Sabah', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 4.2484, lng: 117.8935 },
+{ no: 35, name: 'Hospital Sibu', state: 'Sarawak', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 2.2994, lng: 111.8861 },
+{ no: 36, name: 'Hospital Miri', state: 'Sarawak', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 4.3746, lng: 113.9977 },
+{ no: 37, name: "Hospital Enche' Besar Hajjah Khalsom, Kluang", state: 'Johor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 2.0211, lng: 103.3563 },
+{ no: 38, name: 'Hospital Tunku Azizah, Kuala Lumpur', state: 'W.P. Kuala Lumpur', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 3.1731, lng: 101.7034 },
+{ no: 39, name: 'Hospital Wanita & Kanak-Kanak, Likas', state: 'Sabah', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 6.0063, lng: 116.1206 },
+{ no: 40, name: 'Pusat Perubatan Universiti Malaya', state: 'W.P. Kuala Lumpur', sector: 'MOHE', phase: 'Phase I (Onsite)', lat: 3.1129, lng: 101.6534 },
+{ no: 41, name: 'Hospital Canselor Tuanku Muhriz, UKM', state: 'W.P. Kuala Lumpur', sector: 'MOHE', phase: 'Phase I (Onsite)', lat: 3.0992, lng: 101.7258 },
+{ no: 42, name: 'Hospital Pakar Universiti Sains Malaysia', state: 'Kelantan', sector: 'MOHE', phase: 'Phase I (Onsite)', lat: 6.0998, lng: 102.2845 },
+{ no: 43, name: 'Hospital Sultan Abdul Aziz Shah, UPM', state: 'Selangor', sector: 'MOHE', phase: 'Phase I (Onsite)', lat: 2.9806, lng: 101.7186 },
+{ no: 44, name: 'Pusat Perubatan Sultan Ahmad Shah @IIUM', state: 'Pahang', sector: 'MOHE', phase: 'Phase I (Onsite)', lat: 3.8427, lng: 103.3046 },
+{ no: 45, name: 'Hospital Al-Sultan Abdullah, UiTM', state: 'Selangor', sector: 'MOHE', phase: 'Phase I (Onsite)', lat: 3.1995, lng: 101.4508 },
+{ no: 46, name: 'Hospital Angkatan Tentera Tuanku Mizan', state: 'W.P. Kuala Lumpur', sector: 'MOD', phase: 'Phase I (Onsite)', lat: 3.2043, lng: 101.7418 }
+];
+const ANNEX2_THEORETICAL_MODULES = [
+{ no: 1,  title: 'Introduction to Infection Prevention and Control (IPC)', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0074EN+2025_Q1?from=discovery&source=edX' },
+{ no: 2,  title: 'Standard precautions: Hand Hygiene (+ HH Australia module)', source: 'WHO Academy & HHA', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0108EN+2025_Q1?from=discovery&source=edX', url2: 'https://hha.org.au/online-learning/complete-a-module' },
+{ no: 3,  title: 'Standard precautions: Waste management', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0109EN+2025_Q1?from=discovery&source=edX' },
+{ no: 4,  title: 'Standard precautions: Injection safety and needle-stick injury management', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0113EN+2025_Q1?from=discovery&source=edX' },
+{ no: 5,  title: 'Standard precautions: Environmental cleaning and Disinfection', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0070EN+2025_Q1?from=discovery&source=edX' },
+{ no: 6,  title: 'Standard precaution: Decontamination and sterilization of medical devices', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0110EN+2025_Q1?from=discovery&source=edX' },
+{ no: 7,  title: 'Transmission-based Precautions', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0114EN+2025_Q1?from=discovery&source=edX' },
+{ no: 8,  title: 'Aseptic non-touch technique (ANTT)', source: 'CME', url: '' },
+{ no: 9,  title: 'Prevention of vascular catheters-associated bloodstream infections (CLABSI)', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0099EN+H0099EN_Q4_2024?from=discovery&source=edX' },
+{ no: 10, title: 'Catheter-associated urinary tract infections (CAUTI)', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0072EN+2025_Q1?from=discovery&source=edX' },
+{ no: 11, title: 'Prevention of Healthcare-associated / Ventilator-associated pneumonia (VAP)', source: 'CME', url: '' },
+{ no: 12, title: 'Surgical site infections (SSI)', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0076EN+2025_Q1?from=discovery&source=edX' },
+{ no: 13, title: 'Basic microbiology', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0071EN+2025_Q1?from=discovery&source=edX' },
+{ no: 14, title: 'Healthcare-associated infection surveillance', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0073EN+2025_Q1?from=discovery&source=edX' },
+{ no: 15, title: 'Prevention of antimicrobial resistance and infection prevention and control', source: 'CME', url: '' },
+{ no: 16, title: 'IPC in Renovation & Construction (ICRA)', source: 'CME', url: '' },
+{ no: 17, title: 'Outbreak preparedness, investigation & response in healthcare facilities', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0080EN+2025_Q1?from=discovery&source=edX' },
+{ no: 18, title: 'Leadership and programme management in Infection Prevention and Control (IPC)', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0079EN+2025_Q1?from=discovery&source=edX' },
+{ no: 19, title: 'Infection Prevention and Control (IPC) core components and multimodal strategies', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0078EN+2025_Q1?from=discovery&source=edX' },
+{ no: 20, title: 'Water and Sanitation for Health Facility Improvement Tool (WASH FIT)', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0046EN+H0046EN_Q4_2024?source=edX' }
+];
+const ANNEX2_PRACTICAL_MILESTONES = [
+{ id: 'p1', label: 'A. Surveillance: MDROs (ICU, Med, Surg, Paeds — 2 each), PPS Surgical (1), HA-BSI (5d), VAP (5d)' },
+{ id: 'p2', label: 'B. Audit / Risk Assessment: HH (30 opp), CVC/PIVC/UC/Wound/VAP bundles (3 each), Cleaning (3), ICRA (2), Isolation (3)' },
+{ id: 'p3', label: 'C. Program Review: Perform IPCAF (1) & HHSAF (1)' },
+{ id: 'p4', label: 'D. PPE Competency: Donning (1), Doffing (1), N95 Seal Check & Fit Test, PAPR (1)' },
+{ id: 'p5', label: 'E. IPC Education: Conduct >=5 formal multidisciplinary IPC training activities' },
+{ id: 'p6', label: 'F. Facility Visits: CSSU (1), Off-site reprocessing (Scope/ICU/HD), Laundry (1), Waste Area (1)' },
+{ id: 'p7', label: 'G. Compliance Rounds: >=5 rounds each in General Ward, Critical Care Unit & Operation Theatre' },
+{ id: 'p8', label: 'Microbiology Lab Attachment: Policy, Specimen Receiving, Bacteriology, MDRO, TB, Virology & Waste (Signed by Microbiologist)' }
+];
+const ANNEX2_CAPSTONE_MILESTONES = [
+{ id: 'c1', label: 'Live Online Learning Sessions: Attended & reflections submitted via official Google Form' },
+{ id: 'c2', label: 'Presentation 1 (Problem-Based Learning): Completed & Moderator Grading Sheet enclosed' },
+{ id: 'c3', label: 'Presentation 2 (Reviewing the Evidence): Completed & Moderator Grading Sheet enclosed' },
+{ id: 'c4', label: 'Multimodal Strategy QIA Project (>=3 elements): Implemented, presented to HIACC & Final Report attached + Supervisor Final Pass' }
+];
+const DEMO_REGISTRY = [
+{
+Full_Name: 'Dr. Nurul Huda binti Abdullah', MMC_No: '78901', Hospital: 'Hospital Sungai Buloh', State: 'Selangor', Sector: 'MOH',
+Supervision_Phase: 'Phase I (Onsite)', Supervisor_Name: "Dato' Dr. Suresh Kumar", Supervisor_Hospital: 'Hospital Sungai Buloh',
+Workflow_Stage: 'Certified', Effective_Training_Deadline: '01/07/2026', Cert_Type: 'Initial',
+Cert_Serial_No: 'MOH/IPC/CC/2027/001', Cert_Valid_From: '01/01/2027', Cert_Valid_Until: '31/12/2029',
+Verify_Token: 'K8M4P9', Computed_Status: 'Valid', Public_Remarks: 'Cohort 1 — Certified IPC Medical Officer'
+},
+{
+Full_Name: 'Dr. Tan Wei Jie', MMC_No: '81234', Hospital: 'Hospital Pulau Pinang', State: 'Pulau Pinang', Sector: 'MOH',
+Supervision_Phase: 'Phase I (Onsite)', Supervisor_Name: "Dato' Dr. Chow Ting Soo", Supervisor_Hospital: 'Hospital Pulau Pinang',
+Workflow_Stage: 'Certified', Effective_Training_Deadline: '15/06/2026', Cert_Type: 'Initial',
+Cert_Serial_No: 'MOH/IPC/CC/2027/002', Cert_Valid_From: '01/01/2027', Cert_Valid_Until: '31/12/2029',
+Verify_Token: 'R7N2X4', Computed_Status: 'Valid', Public_Remarks: ''
+},
+{
+Full_Name: 'Dr. Kavitha a/p Subramaniam', MMC_No: '69450', Hospital: 'Pusat Perubatan Universiti Malaya', State: 'W.P. Kuala Lumpur', Sector: 'MOHE',
+Supervision_Phase: 'Phase I (Onsite)', Supervisor_Name: 'Prof. Dr. Sasheela Ponnampalavanar', Supervisor_Hospital: 'Pusat Perubatan Universiti Malaya',
+Workflow_Stage: 'Certified', Effective_Training_Deadline: '10/01/2024', Cert_Type: 'Initial',
+Cert_Serial_No: 'MOH/IPC/CC/2024/014', Cert_Valid_From: '01/03/2024', Cert_Valid_Until: '28/02/2027',
+Verify_Token: 'M3V9Q6', Computed_Status: 'Renewal Window Open', Public_Remarks: 'Eligible to submit Annex IV renewal via Form 3'
+},
+{
+Full_Name: 'Dr. Mohamad Faizal bin Hassan', MMC_No: '84512', Hospital: 'Hospital Sultanah Aminah, Johor Bahru', State: 'Johor', Sector: 'MOH',
+Supervision_Phase: 'Phase I (Onsite)', Supervisor_Name: 'Dr. Lee Kok Soon', Supervisor_Hospital: 'Hospital Sultanah Aminah, Johor Bahru',
+Workflow_Stage: 'In Training', Effective_Training_Deadline: '15/08/2027', Cert_Type: 'Initial',
+Cert_Serial_No: '', Cert_Valid_From: '', Cert_Valid_Until: '',
+Verify_Token: '', Computed_Status: 'Training Active', Public_Remarks: 'Completed 14/20 WHO Academy modules'
+},
+{
+Full_Name: 'Dr. Siti Aisyah binti Rahman', MMC_No: '88320', Hospital: 'Hospital Queen Elizabeth, Kota Kinabalu', State: 'Sabah', Sector: 'MOH',
+Supervision_Phase: 'Phase I (Onsite)', Supervisor_Name: 'Dr. Lee Heng Gee', Supervisor_Hospital: 'Hospital Queen Elizabeth, Kota Kinabalu',
+Workflow_Stage: 'In Training', Effective_Training_Deadline: '20/02/2027', Cert_Type: 'Initial',
+Cert_Serial_No: '', Cert_Valid_From: '', Cert_Valid_Until: '',
+Verify_Token: '', Computed_Status: 'Training Due (<90d)', Public_Remarks: 'Finalizing HIACC Multimodal QIA presentation'
+},
+{
+Full_Name: 'Dr. Lim Jia Hui', MMC_No: '76109', Hospital: 'Hospital Umum Sarawak', State: 'Sarawak', Sector: 'MOH',
+Supervision_Phase: 'Phase I (Onsite)', Supervisor_Name: 'Dr. Chua Hock Hin', Supervisor_Hospital: 'Hospital Umum Sarawak',
+Workflow_Stage: 'Certified', Effective_Training_Deadline: '01/05/2026', Cert_Type: 'Renewal',
+Cert_Serial_No: 'MOH/IPC/CC/2027/003', Cert_Valid_From: '01/01/2027', Cert_Valid_Until: '31/12/2029',
+Verify_Token: 'T5H8W2', Computed_Status: 'Valid', Public_Remarks: 'Renewed credential (continuing serial)'
+},
+{
+Full_Name: 'Mejar (Dr.) Ahmad Syafiq bin Zulkifli', MMC_No: '80215', Hospital: 'Hospital Angkatan Tentera Tuanku Mizan', State: 'W.P. Kuala Lumpur', Sector: 'MOD',
+Supervision_Phase: 'Phase I (Onsite)', Supervisor_Name: 'Dr. Sahlawati binti Mustakim', Supervisor_Hospital: 'Hospital Angkatan Tentera Tuanku Mizan',
+Workflow_Stage: 'Certified', Effective_Training_Deadline: '10/08/2026', Cert_Type: 'Initial',
+Cert_Serial_No: 'MOH/IPC/CC/2027/004', Cert_Valid_From: '01/01/2027', Cert_Valid_Until: '31/12/2029',
+Verify_Token: 'P9C6D3', Computed_Status: 'Valid', Public_Remarks: ''
+},
+{
+Full_Name: 'Dr. Nur Azlina binti Ismail', MMC_No: '87741', Hospital: 'Hospital Besut (Cluster Terengganu)', State: 'Terengganu', Sector: 'MOH',
+Supervision_Phase: 'Phase II (Cluster Out-of-Site)', Supervisor_Name: "Dato' Dr. Ahmad Kashfi", Supervisor_Hospital: 'Hospital Sultanah Nur Zahirah, Kuala Terengganu',
+Workflow_Stage: 'In Training', Effective_Training_Deadline: '30/11/2027', Cert_Type: 'Initial',
+Cert_Serial_No: '', Cert_Valid_From: '', Cert_Valid_Until: '',
+Verify_Token: '', Computed_Status: 'Training Active', Public_Remarks: 'Cluster hybrid supervision'
+},
+{
+Full_Name: 'Dr. Rajesh a/l Mohan', MMC_No: '65902', Hospital: 'Hospital Raja Permaisuri Bainun, Ipoh', State: 'Perak', Sector: 'MOH',
+Supervision_Phase: 'Phase I (Onsite)', Supervisor_Name: "Dato' Dr. Ker Hong Bee", Supervisor_Hospital: 'Hospital Raja Permaisuri Bainun, Ipoh',
+Workflow_Stage: 'Certified', Effective_Training_Deadline: '01/01/2023', Cert_Type: 'Initial',
+Cert_Serial_No: 'MOH/IPC/CC/2023/009', Cert_Valid_From: '01/08/2023', Cert_Valid_Until: '31/07/2026',
+Verify_Token: 'Z4B7N8', Computed_Status: 'Grace Period (Expired <=12m)', Public_Remarks: 'Eligible for Annex IV Renewal before 31/07/2027'
+},
+{
+Full_Name: 'Dr. Farhana binti Yusof', MMC_No: '91004', Hospital: 'Hospital Sultanah Bahiyah, Alor Setar', State: 'Kedah', Sector: 'MOH',
+Supervision_Phase: 'Phase I (Onsite)', Supervisor_Name: 'Dr. Low Lee Lee', Supervisor_Hospital: 'Hospital Sultanah Bahiyah, Alor Setar',
+Workflow_Stage: 'Pending Completion Review', Effective_Training_Deadline: '01/03/2027', Cert_Type: 'Initial',
+Cert_Serial_No: '', Cert_Valid_From: '', Cert_Valid_Until: '',
+Verify_Token: '', Computed_Status: 'Pending Completion Review', Public_Remarks: 'Form 2 Completion Packet under Secretariat review'
+},
+{
+Full_Name: 'Dr. Amirul Aiman bin Razak', MMC_No: '92411', Hospital: 'Hospital Tengku Ampuan Afzan, Kuantan', State: 'Pahang', Sector: 'MOH',
+Supervision_Phase: 'Phase I (Onsite)', Supervisor_Name: 'Dr. Mohamad Faisol Hamdi', Supervisor_Hospital: 'Hospital Tengku Ampuan Afzan, Kuantan',
+Workflow_Stage: 'Certified', Effective_Training_Deadline: '01/10/2026', Cert_Type: 'Initial',
+Cert_Serial_No: 'MOH/IPC/CC/2027/005', Cert_Valid_From: '01/01/2027', Cert_Valid_Until: '31/12/2029',
+Verify_Token: 'Y6F3J5', Computed_Status: 'Valid', Public_Remarks: ''
+},
+{
+Full_Name: 'Dr. Wan Nurul Izzati binti Wan Aziz', MMC_No: '89310', Hospital: 'Hospital Pakar Universiti Sains Malaysia', State: 'Kelantan', Sector: 'MOHE',
+Supervision_Phase: 'Phase I (Onsite)', Supervisor_Name: 'Dr. Anilawati binti Mat Jelani', Supervisor_Hospital: 'Hospital Raja Perempuan Zainab II, Kota Bharu',
+Workflow_Stage: 'In Training', Effective_Training_Deadline: '15/10/2027', Cert_Type: 'Initial',
+Cert_Serial_No: '', Cert_Valid_From: '', Cert_Valid_Until: '',
+Verify_Token: '', Computed_Status: 'Training Active', Public_Remarks: ''
+}
+];
+const DEMO_SUPERVISORS = [
+{ Supervisor_Name: "Dato' Dr. Suresh Kumar", NSR_No: 'NSR 123456', Specialty: 'Infectious Diseases (Adult)', Hospital: 'Hospital Sungai Buloh', State: 'Selangor', Sector: 'MOH', Cluster_Supervision_Available: 'Yes', Active_Trainees_Count: 3 },
+{ Supervisor_Name: "Dato' Dr. Chow Ting Soo", NSR_No: 'NSR 124501', Specialty: 'Infectious Diseases (Adult)', Hospital: 'Hospital Pulau Pinang', State: 'Pulau Pinang', Sector: 'MOH', Cluster_Supervision_Available: 'Yes', Active_Trainees_Count: 2 },
+{ Supervisor_Name: "Dato' Dr. Ker Hong Bee", NSR_No: 'NSR 125112', Specialty: 'Infectious Diseases (Adult)', Hospital: 'Hospital Raja Permaisuri Bainun, Ipoh', State: 'Perak', Sector: 'MOH', Cluster_Supervision_Available: 'Yes', Active_Trainees_Count: 2 },
+{ Supervisor_Name: 'Prof. Dr. Sasheela Ponnampalavanar', NSR_No: 'NSR 126008', Specialty: 'Infectious Diseases (Adult)', Hospital: 'Pusat Perubatan Universiti Malaya', State: 'W.P. Kuala Lumpur', Sector: 'MOHE', Cluster_Supervision_Available: 'Yes', Active_Trainees_Count: 2 },
+{ Supervisor_Name: 'Dr. Lee Heng Gee', NSR_No: 'NSR 127319', Specialty: 'Infectious Diseases (Adult)', Hospital: 'Hospital Queen Elizabeth, Kota Kinabalu', State: 'Sabah', Sector: 'MOH', Cluster_Supervision_Available: 'Yes', Active_Trainees_Count: 1 },
+{ Supervisor_Name: 'Dr. Chua Hock Hin', NSR_No: 'NSR 128440', Specialty: 'Infectious Diseases (Adult)', Hospital: 'Hospital Umum Sarawak', State: 'Sarawak', Sector: 'MOH', Cluster_Supervision_Available: 'Yes', Active_Trainees_Count: 1 }
+];
+let registryData = [];
+let hospitalsData = [...PHASE1_HOSPITALS_DEFAULT];
+let supervisorsData = [];
+let isLiveMode = false;
+let activeStatusFilter = 'ALL';
+let activeStateFilter = '';
+const BASEMAP_DEFS = {
+esri_street: {
+url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+attribution: 'Tiles &copy; Esri &mdash; Source: Esri, HERE, Garmin, OpenStreetMap contributors',
+maxZoom: 18
+},
+esri_gray: {
+url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+maxZoom: 16
+},
+osm: {
+url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
+maxZoom: 19
+}
+};
+let malaysiaMap = null;
+let activeTileLayer = null;
+let activeMarkerGroup = null;
+let mapLayerMode = 'states';
+const isRealWebHost = (window.location.protocol === 'https:' || window.location.protocol === 'http:') && window.self === window.top;
+let currentBasemapKey = isRealWebHost ? 'osm' : 'esri_street';
+let pdfQueue = [];
+const TRAINEE_STORAGE_KEY = 'moh_ipc_trainee_annex2_tracker_v1';
+const LIVE_SHEET_OVERRIDE_KEY = 'moh_ipc_portal_test_sheet_id_v1';
+let traineeState = {};
+document.addEventListener('DOMContentLoaded', async () => {
+loadTraineeTrackerState();
+renderTraineeCompanion();
+updateBasemapButtonsUI();
+await loadPortalData();
+checkUrlQrVerificationParams();
+});
+function getActivePublicSheetId() {
+const override = safeLocalGet(LIVE_SHEET_OVERRIDE_KEY);
+if (override) return override;
+const configured = (PORTAL_CONFIG.PUBLIC_SHEET_ID || '').trim();
+if (!configured || configured === 'PASTE_YOUR_PUBLIC_SHEET_ID_HERE') return '';
+return configured;
+}
+async function loadPortalData() {
+const sheetId = getActivePublicSheetId();
+if (!sheetId) {
+registryData = [...DEMO_REGISTRY];
+hospitalsData = [...PHASE1_HOSPITALS_DEFAULT];
+supervisorsData = [...DEMO_SUPERVISORS];
+isLiveMode = false;
+updateDataBanner(false);
+renderAllViews();
+return;
+}
+try {
+showToast('Connecting to MOH Sanitized Public Sheet...', 'info');
+const [regCsv, supCsv] = await Promise.all([
+fetchTextWithTimeout(buildGvizCsvUrl(sheetId, 'Public_Registry'), 10000),
+fetchTextWithTimeout(buildGvizCsvUrl(sheetId, 'Public_Supervisors'), 10000).catch(() => '')
+]);
+const parsedReg = parseCsvToObjects(regCsv).filter(r => r.Full_Name);
+if (!parsedReg.length) {
+throw new Error('Public_Registry tab returned 0 rows (check Allow Access & Publish to Web).');
+}
+registryData = parsedReg;
+const parsedSup = supCsv ? parseCsvToObjects(supCsv).filter(s => s.Supervisor_Name) : [];
+supervisorsData = parsedSup.length ? parsedSup : [...DEMO_SUPERVISORS];
+hospitalsData = [...PHASE1_HOSPITALS_DEFAULT];
+isLiveMode = true;
+updateDataBanner(true, parsedReg.length);
+showToast(`Live connected! Loaded ${parsedReg.length} public registry record(s).`, 'success');
+} catch (err) {
+console.warn('Live Sheet load failed, falling back to demo data:', err);
+registryData = [...DEMO_REGISTRY];
+hospitalsData = [...PHASE1_HOSPITALS_DEFAULT];
+supervisorsData = [...DEMO_SUPERVISORS];
+isLiveMode = false;
+updateDataBanner(false, 0, err.message);
+showToast('Could not fetch live Sheet — showing demo data. Check Share/Allow Access.', 'error');
+}
+renderAllViews();
+}
+function refreshLiveData() {
+loadPortalData();
+}
+function updateDataBanner(live, count = 0, errMsg = '') {
+const banner = document.getElementById('data-mode-banner');
+const text = document.getElementById('data-mode-text');
+if (live) {
+banner.className = 'bg-emerald-50 border-b border-emerald-200 text-emerald-900 text-xs px-4 py-2';
+text.innerHTML = `<strong>Live Connected:</strong> Reading <strong>${count}</strong> sanitized public record(s) directly from MOH Public Google Sheet (Zero PII).`;
+} else {
+banner.className = 'bg-amber-50 border-b border-amber-200 text-amber-900 text-xs px-4 py-2';
+text.innerHTML = errMsg
+? `<strong>Demo Fallback:</strong> ${escapeHtml(errMsg)}. Displaying sample data.`
+: `<strong>Preview / Demo Mode:</strong> Displaying realistic sample data. Paste your Sanitized Public Google Sheet ID into <code>PORTAL_CONFIG</code> inside <code>index.html</code> to go live.`;
+}
+}
+function renderAllViews() {
+renderRegistryList();
+renderDashboardStats();
+renderHospitalsTable();
+renderSupervisorsTable();
+if (malaysiaMap) renderMapMarkers();
+}
+function switchTab(tabId) {
+document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
+document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+document.querySelectorAll('.nav-btn').forEach(btn => {
+btn.classList.remove('bg-white', 'text-moh-800', 'shadow-sm', 'font-bold');
+btn.classList.add('text-slate-200', 'hover:bg-white/10', 'font-semibold');
+});
+const active = document.getElementById(`nav-${tabId}`);
+active.classList.add('bg-white', 'text-moh-800', 'shadow-sm', 'font-bold');
+active.classList.remove('text-slate-200', 'hover:bg-white/10', 'font-semibold');
+if (tabId === 'dashboard') {
+setTimeout(() => {
+initMalaysiaMapIfNeeded();
+if (malaysiaMap) malaysiaMap.invalidateSize();
+}, 120);
+}
+}
+function checkUrlQrVerificationParams() {
+const params = new URLSearchParams(window.location.search);
+const serial = (params.get('verify') || '').trim();
+const token = (params.get('v') || '').trim();
+if (serial) {
+document.getElementById('verify-serial-input').value = serial;
+document.getElementById('verify-token-input').value = token;
+verifyAndShowHero(serial, token);
+}
+}
+function manualVerifyCertificate() {
+const serial = document.getElementById('verify-serial-input').value.trim();
+const token = document.getElementById('verify-token-input').value.trim();
+if (!serial) {
+showToast('Please enter a Certificate Serial Number (e.g. MOH/IPC/CC/2027/001).', 'error');
+return;
+}
+verifyAndShowHero(serial, token);
+}
+function runDemoQrVerification() {
+const sample = registryData.find(r => r.Cert_Serial_No && r.Verify_Token) || DEMO_REGISTRY[0];
+document.getElementById('verify-serial-input').value = sample.Cert_Serial_No;
+document.getElementById('verify-token-input').value = sample.Verify_Token;
+verifyAndShowHero(sample.Cert_Serial_No, sample.Verify_Token);
+}
+function verifyAndShowHero(serial, token) {
+const hero = document.getElementById('qr-verification-hero');
+const card = document.getElementById('qr-result-card');
+hero.classList.remove('hidden');
+const normSerial = serial.trim().toUpperCase();
+const normToken = token.trim().toUpperCase();
+const matched = registryData.find(r => String(r.Cert_Serial_No || '').trim().toUpperCase() === normSerial);
+if (!matched) {
+card.className = 'bg-white rounded-3xl shadow-xl border-2 border-rose-500 p-5 sm:p-6';
+card.innerHTML = `
+<div class="flex items-start justify-between gap-4">
+<div class="flex items-start gap-3">
+<div class="w-11 h-11 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 font-extrabold text-xl">!</div>
+<div>
+<span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-extrabold uppercase">Certificate Not Found</span>
+<h3 class="text-lg font-extrabold text-slate-900 mt-1">Unverified Serial Number: ${escapeHtml(serial)}</h3>
+<p class="text-xs text-slate-600 mt-1">No matching official record exists in the National MOH IPC Credentialing Registry. Please double-check the serial number or contact the MOH IPC Secretariat (03-8883 1180).</p>
+</div>
+</div>
+<button onclick="dismissQrHero()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+</div>
+`;
+hero.scrollIntoView({ behavior: 'smooth', block: 'start' });
+return;
+}
+const expectedToken = String(matched.Verify_Token || '').trim().toUpperCase();
+const tokenProvided = normToken.length > 0;
+const tokenMatches = !expectedToken || (tokenProvided && normToken === expectedToken);
+if (!tokenMatches) {
+card.className = 'bg-white rounded-3xl shadow-xl border-2 border-rose-600 p-5 sm:p-6';
+card.innerHTML = `
+<div class="flex items-start justify-between gap-4">
+<div class="flex items-start gap-3">
+<div class="w-11 h-11 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 font-extrabold text-xl">!</div>
+<div>
+<span class="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-extrabold uppercase">Security Token Mismatch</span>
+<h3 class="text-lg font-extrabold text-rose-900 mt-1">Verification Code Does Not Match Serial ${escapeHtml(matched.Cert_Serial_No)}</h3>
+<p class="text-xs text-slate-600 mt-1">
+${tokenProvided ? 'The 6-character anti-forgery verification code entered does not match official records. Treat unverified printed copies with caution.' : 'Please enter the 6-character Verification Code printed on the certificate (or scan its QR code directly) to complete authenticity validation.'}
+</p>
+</div>
+</div>
+<button onclick="dismissQrHero()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+</div>
+`;
+hero.scrollIntoView({ behavior: 'smooth', block: 'start' });
+return;
+}
+const status = matched.Computed_Status || 'Valid';
+const isValid = status === 'Valid';
+const isRenewalOrGrace = status.includes('Renewal') || status.includes('Grace');
+const borderColor = isValid ? 'border-emerald-500' : (isRenewalOrGrace ? 'border-amber-500' : 'border-rose-500');
+const badgeClass = isValid ? 'bg-emerald-600 text-white' : (isRenewalOrGrace ? 'bg-amber-500 text-white' : 'bg-rose-600 text-white');
+const verdictTitle = isValid
+? 'AUTHENTIC & VALID MOH IPC CREDENTIAL'
+: (isRenewalOrGrace ? `AUTHENTIC — ${status.toUpperCase()}` : `AUTHENTIC RECORD — ${status.toUpperCase()}`);
+card.className = `bg-white rounded-3xl shadow-xl border-2 ${borderColor} p-5 sm:p-6`;
+card.innerHTML = `
+<div class="flex items-start justify-between gap-3">
+<div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold tracking-wide ${badgeClass}">
+&#10003; ${escapeHtml(verdictTitle)}
+</span>
+<h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">${escapeHtml(matched.Full_Name)}</h3>
+<p class="text-xs text-slate-600 mt-0.5">
+MMC Registration No.: <strong>${escapeHtml(matched.MMC_No)}</strong> &bull;
+${escapeHtml(matched.Hospital)} (${escapeHtml(matched.State)}, ${escapeHtml(matched.Sector)})
+</p>
+</div>
+<button onclick="dismissQrHero()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-1">&times;</button>
+</div>
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 pt-4 border-t border-slate-200 text-xs">
+<div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+<div class="text-[10px] uppercase font-bold text-slate-500">Certificate Serial</div>
+<div class="font-mono font-extrabold text-moh-800 mt-0.5">${escapeHtml(matched.Cert_Serial_No)}</div>
+</div>
+<div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+<div class="text-[10px] uppercase font-bold text-slate-500">Valid From</div>
+<div class="font-bold text-slate-900 mt-0.5">${escapeHtml(matched.Cert_Valid_From || '-')}</div>
+</div>
+<div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+<div class="text-[10px] uppercase font-bold text-slate-500">Valid Until</div>
+<div class="font-bold text-slate-900 mt-0.5">${escapeHtml(matched.Cert_Valid_Until || '-')}</div>
+</div>
+<div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+<div class="text-[10px] uppercase font-bold text-slate-500">Credential Type</div>
+<div class="font-bold text-slate-900 mt-0.5">${escapeHtml(matched.Cert_Type || 'Initial')} (Verified: ${escapeHtml(expectedToken)})</div>
+</div>
+</div>
+<div class="mt-3 text-[11px] text-slate-500 flex flex-wrap justify-between gap-2">
+<span>Verified live against MOH Medical Development Division IPC Registry &bull; Checked: ${new Date().toLocaleString('en-MY')}</span>
+<span class="font-semibold text-emerald-700">Privacy Protected (IC/Contact Hidden)</span>
+</div>
+`;
+hero.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function dismissQrHero() {
+document.getElementById('qr-verification-hero').classList.add('hidden');
+}
+function setStatusFilter(filterKey) {
+activeStatusFilter = filterKey;
+document.querySelectorAll('.filter-chip').forEach(btn => {
+const isMatch = btn.getAttribute('data-filter') === filterKey;
+btn.className = isMatch
+? 'filter-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-moh-700 text-white transition'
+: 'filter-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+});
+renderRegistryList();
+}
+function filterByStateAndSwitch(stateName) {
+activeStateFilter = stateName;
+document.getElementById('active-state-chip').classList.remove('hidden');
+document.getElementById('active-state-chip-label').textContent = `State: ${stateName}`;
+switchTab('verify');
+renderRegistryList();
+showToast(`Filtered directory to ${stateName}`, 'info');
+}
+function clearStateFilter() {
+activeStateFilter = '';
+document.getElementById('active-state-chip').classList.add('hidden');
+renderRegistryList();
+}
+function clearSearchFilters() {
+document.getElementById('registry-search-input').value = '';
+clearStateFilter();
+setStatusFilter('ALL');
+}
+function renderRegistryList() {
+const q = (document.getElementById('registry-search-input').value || '').trim().toLowerCase();
+const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+const filtered = registryData.filter(r => {
+if (activeStateFilter && String(r.State || '').toLowerCase() !== activeStateFilter.toLowerCase()) {
+return false;
+}
+const st = String(r.Computed_Status || '').toLowerCase();
+if (activeStatusFilter === 'VALID' && st !== 'valid') return false;
+if (activeStatusFilter === 'RENEWAL' && !st.includes('renewal') && !st.includes('grace')) return false;
+if (activeStatusFilter === 'TRAINING' && !st.includes('training')) return false;
+if (activeStatusFilter === 'PENDING' && !st.includes('pending') && !st.includes('appeal') && !st.includes('deferred')) return false;
+if (tokens.length) {
+const haystack = `${r.Full_Name} ${r.MMC_No} ${r.Hospital} ${r.State} ${r.Sector} ${r.Cert_Serial_No} ${r.Supervisor_Name} ${r.Computed_Status}`.toLowerCase();
+return tokens.every(t => haystack.includes(t));
+}
+return true;
+});
+document.getElementById('registry-count-label').textContent = filtered.length;
+const grid = document.getElementById('registry-results-grid');
+if (!filtered.length) {
+grid.innerHTML = `
+<div class="md:col-span-2 bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-2">
+<div class="text-base font-bold text-slate-800">No matching records found</div>
+<p class="text-xs text-slate-500">Try searching a partial name, MMC number, hospital name, or click Clear Filters.</p>
+<button onclick="clearSearchFilters()" class="mt-2 px-4 py-2 rounded-xl bg-moh-700 text-white text-xs font-bold">Reset Filters</button>
+</div>
+`;
+return;
+}
+grid.innerHTML = filtered.map(r => renderCandidateCard(r)).join('');
+}
+function getStatusBadgeStyle(status) {
+const s = String(status || '');
+if (s === 'Valid') return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+if (s === 'Training Active') return 'bg-sky-100 text-sky-800 border-sky-200';
+if (s.includes('Renewal Window')) return 'bg-amber-100 text-amber-900 border-amber-300';
+if (s.includes('Due (<90d)') || s.includes('Grace Period')) return 'bg-orange-100 text-orange-900 border-orange-300';
+if (s.includes('Expired') || s.includes('Lapsed') || s === 'Rejected') return 'bg-rose-100 text-rose-800 border-rose-200';
+if (s.includes('Pending') || s === 'Under Appeal' || s === 'Deferred') return 'bg-purple-100 text-purple-900 border-purple-200';
+return 'bg-slate-100 text-slate-700 border-slate-200';
+}
+function renderCandidateCard(r) {
+const status = r.Computed_Status || r.Workflow_Stage || 'Pending';
+const badgeCls = getStatusBadgeStyle(status);
+const isCertified = String(r.Workflow_Stage) === 'Certified' || !!r.Cert_Serial_No;
+const isTraining = status.toLowerCase().includes('training');
+let timelineBanner = '';
+if (isTraining && r.Effective_Training_Deadline) {
+const daysLeft = daysUntilDateMY(r.Effective_Training_Deadline);
+const urgency = daysLeft !== null && daysLeft < 0
+? `Overdue by ${Math.abs(daysLeft)} day(s) — Formal Extension Required (Form 4)`
+: (daysLeft !== null && daysLeft <= 90
+? `${daysLeft} day(s) remaining before 18-month deadline (${r.Effective_Training_Deadline})`
+: `18-Month Training Deadline: ${r.Effective_Training_Deadline}`);
+const boxCls = daysLeft !== null && daysLeft < 0 ? 'bg-rose-50 border-rose-200 text-rose-800'
+: (daysLeft !== null && daysLeft <= 90 ? 'bg-orange-50 border-orange-200 text-orange-900' : 'bg-sky-50 border-sky-200 text-sky-900');
+timelineBanner = `<div class="rounded-xl border px-3 py-2 text-[11px] font-semibold ${boxCls}">${escapeHtml(urgency)}</div>`;
+} else if (status.includes('Renewal Window')) {
+timelineBanner = `<div class="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-900 flex items-center justify-between gap-2">
+<span>Renewal Window Open (Expires ${escapeHtml(r.Cert_Valid_Until)})</span>
+<button onclick="switchTab('submit')" class="underline font-bold whitespace-nowrap">Renew Annex IV &rarr;</button>
+</div>`;
+} else if (status.includes('Grace Period')) {
+timelineBanner = `<div class="rounded-xl border border-orange-300 bg-orange-50 px-3 py-2 text-[11px] font-semibold text-orange-900 flex items-center justify-between gap-2">
+<span>Expired &le;12m — Still Eligible for Annex IV Renewal!</span>
+<button onclick="switchTab('submit')" class="underline font-bold whitespace-nowrap">Renew Now &rarr;</button>
+</div>`;
+} else if (status.includes('Lapsed')) {
+timelineBanner = `<div class="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-900">
+Lapsed (&gt;12 months post-expiry). Fresh Annex I credentialing application required.
+</div>`;
+}
+const verifyBtn = (isCertified && r.Cert_Serial_No)
+? `<button onclick="verifyAndShowHero('${escapeJs(r.Cert_Serial_No)}', '${escapeJs(r.Verify_Token || '')}')" class="px-3 py-1.5 rounded-xl bg-moh-50 hover:bg-moh-100 border border-moh-200 text-moh-800 text-[11px] font-bold transition">Verify Cert</button>`
+: '';
+return `
+<article class="bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-md transition p-5 flex flex-col justify-between gap-3">
+<div class="space-y-2.5">
+<div class="flex items-start justify-between gap-2">
+<div>
+<h3 class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">${escapeHtml(r.Full_Name)}</h3>
+<div class="text-xs text-slate-500 mt-0.5">
+MMC: <strong class="text-slate-700 font-mono">${escapeHtml(r.MMC_No || '-')}</strong> &bull;
+<span class="font-semibold text-moh-700">${escapeHtml(r.Sector || 'MOH')}</span> &bull;
+${escapeHtml(r.State || '-')}
+</div>
+</div>
+<span class="shrink-0 px-2.5 py-1 rounded-full border text-[11px] font-bold ${badgeCls}">
+${escapeHtml(status)}
+</span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-50 rounded-2xl p-3 border border-slate-100">
+<div>
+<span class="text-[10px] uppercase font-bold text-slate-400 block">Facility</span>
+<span class="font-semibold text-slate-800">${escapeHtml(r.Hospital || '-')}</span>
+</div>
+<div>
+<span class="text-[10px] uppercase font-bold text-slate-400 block">IPC Supervisor (${escapeHtml(r.Supervision_Phase || 'Phase I')})</span>
+<span class="font-semibold text-slate-800">${escapeHtml(r.Supervisor_Name || 'Pending Assignment')}</span>
+</div>
+${r.Cert_Serial_No ? `
+<div>
+<span class="text-[10px] uppercase font-bold text-slate-400 block">Certificate Serial No.</span>
+<span class="font-mono font-bold text-moh-800">${escapeHtml(r.Cert_Serial_No)}</span>
+</div>
+<div>
+<span class="text-[10px] uppercase font-bold text-slate-400 block">Validity Period (3 Years)</span>
+<span class="font-semibold text-slate-800">${escapeHtml(r.Cert_Valid_From || '-')} &rarr; ${escapeHtml(r.Cert_Valid_Until || '-')}</span>
+</div>
+` : ''}
+</div>
+${timelineBanner}
+${r.Public_Remarks ? `<p class="text-[11px] text-slate-500 italic">Note: ${escapeHtml(r.Public_Remarks)}</p>` : ''}
+</div>
+<div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-slate-400">
+<span>Stage: <strong class="text-slate-600">${escapeHtml(r.Workflow_Stage || '-')}</strong></span>
+${verifyBtn}
+</div>
+</article>
+`;
+}
+function computeStateStats() {
+const stats = {};
+Object.keys(STATE_COORDS).forEach(st => {
+stats[st] = { state: st, valid: 0, trainees: 0, renewal: 0, pending: 0, total: 0, phase1Hosp: 0 };
+});
+hospitalsData.forEach(h => {
+const st = normalizeStateName(h.state);
+if (!stats[st]) stats[st] = { state: st, valid: 0, trainees: 0, renewal: 0, pending: 0, total: 0, phase1Hosp: 0 };
+stats[st].phase1Hosp++;
+});
+registryData.forEach(r => {
+const st = normalizeStateName(r.State);
+if (!stats[st]) stats[st] = { state: st, valid: 0, trainees: 0, renewal: 0, pending: 0, total: 0, phase1Hosp: 0 };
+const cs = String(r.Computed_Status || '');
+stats[st].total++;
+if (cs === 'Valid') stats[st].valid++;
+else if (cs.includes('Training')) stats[st].trainees++;
+else if (cs.includes('Renewal') || cs.includes('Grace')) stats[st].renewal++;
+else stats[st].pending++;
+});
+return stats;
+}
+function normalizeStateName(raw) {
+const s = String(raw || '').trim();
+if (!s) return 'Selangor';
+const match = Object.keys(STATE_COORDS).find(k => k.toLowerCase() === s.toLowerCase());
+return match || s;
+}
+function renderDashboardStats() {
+let valid = 0, trainees = 0, renewal = 0;
+const sectors = { MOH: 0, MOHE: 0, MOD: 0 };
+const phases = { 'Phase I (Onsite)': 0, 'Phase II (Cluster Out-of-Site)': 0 };
+const coveredStates = new Set();
+registryData.forEach(r => {
+const cs = String(r.Computed_Status || '');
+if (cs === 'Valid') valid++;
+if (cs.includes('Training')) trainees++;
+if (cs.includes('Renewal') || cs.includes('Grace')) renewal++;
+if (r.State) coveredStates.add(normalizeStateName(r.State));
+const sec = String(r.Sector || 'MOH').toUpperCase();
+if (sectors[sec] !== undefined) sectors[sec]++;
+const ph = String(r.Supervision_Phase || '').includes('Phase II') ? 'Phase II (Cluster Out-of-Site)' : 'Phase I (Onsite)';
+phases[ph]++;
+});
+document.getElementById('kpi-valid').textContent = valid;
+document.getElementById('kpi-trainees').textContent = trainees;
+document.getElementById('kpi-renewal').textContent = renewal;
+document.getElementById('kpi-hospitals').textContent = hospitalsData.length;
+document.getElementById('kpi-states').textContent = coveredStates.size;
+const totalRec = Math.max(1, registryData.length);
+const sectorColors = { MOH: 'bg-moh-700', MOHE: 'bg-indigo-600', MOD: 'bg-amber-600' };
+const sectorNames = { MOH: 'Ministry of Health (MOH)', MOHE: 'University Hospitals (MOHE)', MOD: 'Armed Forces (MOD)' };
+document.getElementById('sector-bars-container').innerHTML = Object.keys(sectors).map(k => {
+const pct = Math.round((sectors[k] / totalRec) * 100);
+return `
+<div>
+<div class="flex justify-between text-xs mb-1">
+<span class="font-semibold text-slate-700">${sectorNames[k]}</span>
+<span class="font-bold text-slate-900">${sectors[k]} (${pct}%)</span>
+</div>
+<div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+<div class="${sectorColors[k]} h-full rounded-full transition-all duration-500" style="width:${pct}%"></div>
+</div>
+</div>
+`;
+}).join('');
+document.getElementById('phase-bars-container').innerHTML = Object.keys(phases).map((k, idx) => {
+const pct = Math.round((phases[k] / totalRec) * 100);
+return `
+<div>
+<div class="flex justify-between text-xs mb-1">
+<span class="font-semibold text-slate-700">${k}</span>
+<span class="font-bold text-slate-900">${phases[k]} (${pct}%)</span>
+</div>
+<div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+<div class="${idx === 0 ? 'bg-emerald-600' : 'bg-sky-600'} h-full rounded-full transition-all duration-500" style="width:${pct}%"></div>
+</div>
+</div>
+`;
+}).join('');
+const stateStats = Object.values(computeStateStats())
+.sort((a, b) => (b.valid + b.trainees + b.renewal) - (a.valid + a.trainees + a.renewal) || b.phase1Hosp - a.phase1Hosp);
+document.getElementById('state-breakdown-tbody').innerHTML = stateStats.map(s => `
+<tr onclick="filterByStateAndSwitch('${escapeJs(s.state)}')" class="hover:bg-moh-50/70 cursor-pointer transition">
+<td class="py-2.5 pr-3 font-bold text-slate-800">${escapeHtml(s.state)}</td>
+<td class="py-2.5 px-2 text-center"><span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 font-bold">${s.valid}</span></td>
+<td class="py-2.5 px-2 text-center"><span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 font-bold">${s.trainees}</span></td>
+<td class="py-2.5 px-2 text-center"><span class="px-2 py-0.5 rounded-full ${s.renewal ? 'bg-amber-100 text-amber-900 font-bold' : 'text-slate-400'}">${s.renewal}</span></td>
+<td class="py-2.5 pl-2 text-right font-mono text-slate-600">${s.phase1Hosp}</td>
+</tr>
+`).join('');
+}
+function initMalaysiaMapIfNeeded() {
+if (malaysiaMap || typeof L === 'undefined') return;
+malaysiaMap = L.map('malaysia-map', {
+center: [4.2, 108.9],
+zoom: 6,
+minZoom: 5,
+maxZoom: 18,
+zoomControl: true
+});
+activeMarkerGroup = L.layerGroup().addTo(malaysiaMap);
+applyBasemapLayer(currentBasemapKey);
+renderMapMarkers();
+}
+function applyBasemapLayer(key) {
+if (!malaysiaMap || !BASEMAP_DEFS[key]) return;
+if (activeTileLayer) {
+malaysiaMap.removeLayer(activeTileLayer);
+}
+const def = BASEMAP_DEFS[key];
+let errorCount = 0;
+activeTileLayer = L.tileLayer(def.url, {
+attribution: def.attribution,
+maxZoom: def.maxZoom
+});
+if (key === 'osm') {
+activeTileLayer.on('tileerror', () => {
+errorCount++;
+if (errorCount === 2 && currentBasemapKey === 'osm') {
+currentBasemapKey = 'esri_street';
+updateBasemapButtonsUI();
+applyBasemapLayer('esri_street');
+showToast('OSM requires a web domain (GitHub Pages). Switched to keyless Street Map for preview!', 'info');
+}
+});
+}
+activeTileLayer.addTo(malaysiaMap);
+}
+function updateBasemapButtonsUI() {
+['esri_street', 'esri_gray', 'osm'].forEach(k => {
+const btn = document.getElementById(`map-style-${k}`);
+if (!btn) return;
+btn.className = (k === currentBasemapKey)
+? 'px-2.5 py-1 rounded-lg font-bold bg-white text-moh-800 shadow-sm transition'
+: 'px-2.5 py-1 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition';
+});
+}
+function setBasemap(key) {
+if (!BASEMAP_DEFS[key]) return;
+currentBasemapKey = key;
+updateBasemapButtonsUI();
+if (malaysiaMap) applyBasemapLayer(key);
+}
+function setMapLayerMode(mode) {
+mapLayerMode = mode;
+const isStates = mode === 'states';
+document.getElementById('map-layer-states').className = isStates
+? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-moh-700 text-white shadow-sm transition'
+: 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+document.getElementById('map-layer-hospitals').className = !isStates
+? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-moh-700 text-white shadow-sm transition'
+: 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+renderMapMarkers();
+}
+function zoomMapRegion(region) {
+if (!malaysiaMap) return;
+if (region === 'all') malaysiaMap.flyTo([4.2, 108.9], 6, { duration: 0.7 });
+else if (region === 'peninsular') malaysiaMap.flyTo([4.1, 102.2], 7, { duration: 0.7 });
+else if (region === 'klang') malaysiaMap.flyTo([3.12, 101.65], 11, { duration: 0.7 });
+else if (region === 'borneo') malaysiaMap.flyTo([3.9, 114.6], 7, { duration: 0.7 });
+}
+function filterByHospitalFromMap(shortName) {
+document.getElementById('registry-search-input').value = shortName;
+switchTab('verify');
+renderRegistryList();
+}
+function renderMapMarkers() {
+if (!malaysiaMap || !activeMarkerGroup || typeof L === 'undefined') return;
+activeMarkerGroup.clearLayers();
+const legend = document.getElementById('map-legend');
+if (mapLayerMode === 'states') {
+const stats = computeStateStats();
+Object.keys(STATE_COORDS).forEach(st => {
+const [lat, lng] = STATE_COORDS[st];
+const s = stats[st] || { valid: 0, trainees: 0, renewal: 0, total: 0, phase1Hosp: 0 };
+const hasActivity = s.total > 0;
+const color = s.valid > 0 ? '#0F766E' : (s.trainees > 0 ? '#0284C7' : '#64748B');
+const size = Math.round(Math.min(40, Math.max(20, 18 + s.total * 4 + s.phase1Hosp * 1.1)));
+const fontSize = size >= 28 ? '11px' : '9.5px';
+const icon = L.divIcon({
+html: `<div class="ipc-map-marker" style="width:${size}px;height:${size}px;background:${color};opacity:${hasActivity ? '0.92' : '0.7'};font-size:${fontSize};">${s.total > 0 ? s.total : ''}</div>`,
+iconSize: [size, size],
+iconAnchor: [size / 2, size / 2],
+popupAnchor: [0, -(size / 2 + 4)],
+className: ''
+});
+const marker = L.marker([lat, lng], { icon, title: `${st} (${s.total} officers/trainees)` });
+marker.bindPopup(`
+<div style="min-width:195px;">
+<div style="font-size:13px;font-weight:800;color:#0F4C5C;margin-bottom:4px;">${escapeHtml(st)}</div>
+<div style="font-size:11px;color:#334155;line-height:1.6;">
+Certified (Valid): <strong style="color:#047857;">${s.valid}</strong><br>
+Active Trainees: <strong style="color:#0369A1;">${s.trainees}</strong><br>
+Renewal / Grace: <strong style="color:#B45309;">${s.renewal}</strong><br>
+Phase I Hospitals: <strong>${s.phase1Hosp}</strong>
+</div>
+<button onclick="filterByStateAndSwitch('${escapeJs(st)}')"
+style="margin-top:8px;width:100%;padding:6px 10px;border-radius:8px;border:none;background:#0F4C5C;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">
+View ${escapeHtml(st)} Officers &rarr;
+</button>
+</div>
+`);
+activeMarkerGroup.addLayer(marker);
+});
+legend.innerHTML = `
+<div class="font-bold text-slate-700 mb-0.5">State Coverage Legend</div>
+<div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#0F766E] inline-block"></span> Active Certified MOs</div>
+<div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#0284C7] inline-block"></span> Trainees in Progress</div>
+<div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#64748B] opacity-70 inline-block"></span> Phase I Sites Ready</div>
+`;
+} else {
+hospitalsData.forEach(h => {
+const pinColor = h.sector === 'MOHE' ? '#4F46E5' : (h.sector === 'MOD' ? '#D97706' : '#0F4C5C');
+const hospRecords = registryData.filter(r => String(r.Hospital || '').toLowerCase().includes(h.name.toLowerCase().split(',')[0]));
+const icon = L.divIcon({
+html: `<div class="ipc-map-marker" style="width:16px;height:16px;background:${pinColor};"></div>`,
+iconSize: [16, 16],
+iconAnchor: [8, 8],
+popupAnchor: [0, -10],
+className: ''
+});
+const marker = L.marker([h.lat, h.lng], { icon, title: `${h.name} (${h.sector})` });
+marker.bindPopup(`
+<div style="min-width:210px;">
+<span style="display:inline-block;padding:2px 7px;border-radius:999px;background:${pinColor};color:#fff;font-size:10px;font-weight:700;margin-bottom:4px;">${escapeHtml(h.sector)} &bull; Phase I</span>
+<div style="font-size:12.5px;font-weight:800;color:#0f172a;">${escapeHtml(h.name)}</div>
+<div style="font-size:11px;color:#475569;margin-top:3px;">State: ${escapeHtml(h.state)}</div>
+<div style="font-size:11px;color:#0F4C5C;font-weight:700;margin-top:4px;">Listed Officers / Trainees: ${hospRecords.length}</div>
+<button onclick="filterByHospitalFromMap('${escapeJs(h.name.split(',')[0])}')"
+style="margin-top:8px;width:100%;padding:6px 10px;border-radius:8px;border:none;background:#0F4C5C;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">
+Filter This Hospital &rarr;
+</button>
+</div>
+`);
+activeMarkerGroup.addLayer(marker);
+});
+legend.innerHTML = `
+<div class="font-bold text-slate-700 mb-0.5">46 Phase I Hospitals</div>
+<div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#0F4C5C] inline-block"></span> MOH Hospitals (39)</div>
+<div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#4F46E5] inline-block"></span> MOHE University (6)</div>
+<div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#D97706] inline-block"></span> MOD Tuanku Mizan (1)</div>
+`;
+}
+}
+function openConfiguredForm(configKey, label) {
+const url = (PORTAL_CONFIG[configKey] || '').trim();
+if (!url || !/^https?:\/\//i.test(url)) {
+showToast(`${label} URL is not configured yet. Paste your Form link from Setup_Log into PORTAL_CONFIG inside index.html.`, 'info');
+return;
+}
+window.open(url, '_blank', 'noopener,noreferrer');
+}
+function handlePdfFilesSelected(evt) {
+const files = Array.from(evt.target.files || []);
+files.forEach(f => {
+if (f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')) {
+pdfQueue.push(f);
+} else {
+showToast(`Skipped "${f.name}" — only PDF files can be merged.`, 'error');
+}
+});
+evt.target.value = '';
+renderPdfQueue();
+}
+function renderPdfQueue() {
+const list = document.getElementById('pdf-files-list');
+const totalBytes = pdfQueue.reduce((sum, f) => sum + f.size, 0);
+const totalMB = (totalBytes / (1024 * 1024)).toFixed(2);
+document.getElementById('pdf-size-badge').textContent = `${pdfQueue.length} file(s) • ${totalMB} MB`;
+document.getElementById('pdf-size-warning').classList.toggle('hidden', totalBytes <= 10 * 1024 * 1024);
+if (!pdfQueue.length) {
+list.innerHTML = '';
+return;
+}
+list.innerHTML = pdfQueue.map((f, idx) => `
+<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-6 h-6 rounded-lg bg-moh-100 text-moh-800 font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+<span class="font-semibold text-slate-800 truncate">${escapeHtml(f.name)}</span>
+<span class="text-slate-400 font-mono shrink-0">(${(f.size / 1024).toFixed(0)} KB)</span>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button onclick="movePdfItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-30">&uarr;</button>
+<button onclick="movePdfItem(${idx}, 1)" ${idx === pdfQueue.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-30">&darr;</button>
+<button onclick="removePdfItem(${idx})" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold">&times;</button>
+</div>
+</div>
+`).join('');
+}
+function movePdfItem(idx, dir) {
+const target = idx + dir;
+if (target < 0 || target >= pdfQueue.length) return;
+[pdfQueue[idx], pdfQueue[target]] = [pdfQueue[target], pdfQueue[idx]];
+renderPdfQueue();
+}
+function removePdfItem(idx) {
+pdfQueue.splice(idx, 1);
+renderPdfQueue();
+}
+function clearPdfQueue() {
+pdfQueue = [];
+renderPdfQueue();
+}
+async function mergeAndDownloadPdfs() {
+if (pdfQueue.length < 2) {
+showToast('Please add at least 2 PDF files to merge.', 'error');
+return;
+}
+if (typeof PDFLib === 'undefined') {
+showToast('PDF library still loading — please wait a second and try again.', 'error');
+return;
+}
+const btn = document.getElementById('btn-merge-pdf');
+btn.disabled = true;
+btn.textContent = 'Merging Locally...';
+try {
+const mergedPdf = await PDFLib.PDFDocument.create();
+for (const file of pdfQueue) {
+const arrBuf = await file.arrayBuffer();
+const srcDoc = await PDFLib.PDFDocument.load(arrBuf, { ignoreEncryption: true });
+const pages = await mergedPdf.copyPages(srcDoc, srcDoc.getPageIndices());
+pages.forEach(p => mergedPdf.addPage(p));
+}
+const outBytes = await mergedPdf.save();
+const blob = new Blob([outBytes], { type: 'application/pdf' });
+const url = URL.createObjectURL(blob);
+let outName = (document.getElementById('pdf-output-name').value || 'IPC_Submission_Packet.pdf').trim();
+if (!outName.toLowerCase().endsWith('.pdf')) outName += '.pdf';
+const a = document.createElement('a');
+a.href = url;
+a.download = outName;
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+setTimeout(() => URL.revokeObjectURL(url), 4000);
+showToast(`Merged ${pdfQueue.length} PDFs into ${outName}!`, 'success');
+} catch (e) {
+showToast('Could not merge one of the PDFs (it may be password-protected): ' + e.message, 'error');
+} finally {
+btn.disabled = false;
+btn.textContent = 'Merge & Download PDF';
+}
+}
+function loadTraineeTrackerState() {
+try {
+traineeState = JSON.parse(safeLocalGet(TRAINEE_STORAGE_KEY) || '{}');
+} catch (_) {
+traineeState = {};
+}
+}
+function saveTraineeTrackerState() {
+try { localStorage.setItem(TRAINEE_STORAGE_KEY, JSON.stringify(traineeState)); } catch (_) {}
+}
+function toggleTraineeItem(id, checked) {
+traineeState[id] = checked;
+saveTraineeTrackerState();
+renderTraineeCompanion();
+}
+function resetTraineeTracker() {
+traineeState = {};
+saveTraineeTrackerState();
+renderTraineeCompanion();
+showToast('Trainee tracker progress reset.', 'info');
+}
+function renderTraineeCompanion() {
+let theoDone = 0;
+document.getElementById('theoretical-modules-list').innerHTML = ANNEX2_THEORETICAL_MODULES.map(m => {
+const key = `m_${m.no}`;
+const checked = !!traineeState[key];
+if (checked) theoDone++;
+const linksHtml = m.url
+? `<a href="${m.url}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-moh-700 hover:underline">Open WHO Module &nearr;</a>` +
+(m.url2 ? ` &bull; <a href="${m.url2}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-sky-700 hover:underline">HH Australia &nearr;</a>` : '')
+: `<span class="text-[11px] font-semibold text-amber-700">CME / Local Teaching Session</span>`;
+return `
+<div class="flex items-start gap-3 p-3 rounded-2xl border ${checked ? 'border-emerald-300 bg-emerald-50/60' : 'border-slate-200 bg-slate-50/50'} transition">
+<input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleTraineeItem('${key}', this.checked)" class="mt-0.5 w-4 h-4 accent-emerald-600 cursor-pointer shrink-0" />
+<div class="min-w-0 flex-1">
+<div class="text-xs font-bold ${checked ? 'text-emerald-950 line-through decoration-emerald-500/60' : 'text-slate-800'}">
+${m.no}. ${escapeHtml(m.title)}
+</div>
+<div class="mt-1">${linksHtml}</div>
+</div>
+</div>
+`;
+}).join('');
+document.getElementById('theo-count-pill').textContent = `${theoDone} / 20 Completed`;
+let pracDone = 0;
+document.getElementById('practical-milestones-list').innerHTML = ANNEX2_PRACTICAL_MILESTONES.map(p => {
+const checked = !!traineeState[p.id];
+if (checked) pracDone++;
+return `
+<label class="flex items-start gap-2.5 p-2.5 rounded-xl border ${checked ? 'border-emerald-300 bg-emerald-50/60' : 'border-slate-200 bg-slate-50/50'} cursor-pointer text-xs">
+<input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleTraineeItem('${p.id}', this.checked)" class="mt-0.5 w-4 h-4 accent-emerald-600 shrink-0" />
+<span class="${checked ? 'text-emerald-950 font-medium' : 'text-slate-700'}">${escapeHtml(p.label)}</span>
+</label>
+`;
+}).join('');
+let capDone = 0;
+document.getElementById('capstone-milestones-list').innerHTML = ANNEX2_CAPSTONE_MILESTONES.map(c => {
+const checked = !!traineeState[c.id];
+if (checked) capDone++;
+return `
+<label class="flex items-start gap-2.5 p-2.5 rounded-xl border ${checked ? 'border-emerald-300 bg-emerald-50/60' : 'border-slate-200 bg-slate-50/50'} cursor-pointer text-xs">
+<input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleTraineeItem('${c.id}', this.checked)" class="mt-0.5 w-4 h-4 accent-emerald-600 shrink-0" />
+<span class="${checked ? 'text-emerald-950 font-medium' : 'text-slate-700'}">${escapeHtml(c.label)}</span>
+</label>
+`;
+}).join('');
+const totalItems = ANNEX2_THEORETICAL_MODULES.length + ANNEX2_PRACTICAL_MILESTONES.length + ANNEX2_CAPSTONE_MILESTONES.length;
+const doneItems = theoDone + pracDone + capDone;
+const pct = Math.round((doneItems / totalItems) * 100);
+document.getElementById('trainee-overall-pct').textContent = `${pct}%`;
+document.getElementById('trainee-overall-bar').style.width = `${pct}%`;
+document.getElementById('trainee-overall-counts').textContent = `${doneItems} / ${totalItems} milestones ticked`;
+}
+function renderHospitalsTable() {
+const sector = document.getElementById('hosp-sector-filter').value;
+const q = (document.getElementById('hosp-search-input').value || '').trim().toLowerCase();
+const rows = hospitalsData.filter(h => {
+if (sector !== 'ALL' && h.sector !== sector) return false;
+if (q && !`${h.name} ${h.state} ${h.sector}`.toLowerCase().includes(q)) return false;
+return true;
+});
+const sectorBadge = (s) => s === 'MOHE'
+? 'bg-indigo-100 text-indigo-800'
+: (s === 'MOD' ? 'bg-amber-100 text-amber-900' : 'bg-moh-100 text-moh-800');
+document.getElementById('hospitals-tbody').innerHTML = rows.map(h => `
+<tr class="hover:bg-slate-50">
+<td class="py-2.5 px-3 font-mono text-slate-400">${h.no}</td>
+<td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(h.name)}</td>
+<td class="py-2.5 px-3 text-slate-600">${escapeHtml(h.state)}</td>
+<td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${sectorBadge(h.sector)}">${escapeHtml(h.sector)}</span></td>
+<td class="py-2.5 px-3 text-emerald-700 font-semibold">${escapeHtml(h.phase)}</td>
+</tr>
+`).join('') || `<tr><td colspan="5" class="py-6 text-center text-slate-400">No hospitals match your filter.</td></tr>`;
+}
+function renderSupervisorsTable() {
+const q = (document.getElementById('sup-search-input').value || '').trim().toLowerCase();
+const rows = supervisorsData.filter(s => {
+if (!q) return true;
+return `${s.Supervisor_Name} ${s.Specialty} ${s.Hospital} ${s.State} ${s.NSR_No}`.toLowerCase().includes(q);
+});
+document.getElementById('supervisors-tbody').innerHTML = rows.map(s => `
+<tr class="hover:bg-slate-50">
+<td class="py-2.5 px-3 font-bold text-slate-900">${escapeHtml(s.Supervisor_Name)}</td>
+<td class="py-2.5 px-3 font-mono text-slate-600">${escapeHtml(s.NSR_No || s.MMC_No || '-')}</td>
+<td class="py-2.5 px-3 text-slate-700">${escapeHtml(s.Specialty || '-')}</td>
+<td class="py-2.5 px-3 text-slate-700">${escapeHtml(s.Hospital || '-')} <span class="text-slate-400">(${escapeHtml(s.State || '-')})</span></td>
+<td class="py-2.5 px-3 text-center">
+<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${String(s.Cluster_Supervision_Available).toLowerCase() === 'yes' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">
+${escapeHtml(s.Cluster_Supervision_Available || 'Yes')}
+</span>
+</td>
+<td class="py-2.5 px-3 text-center font-bold text-moh-800">${escapeHtml(s.Active_Trainees_Count ?? '0')}</td>
+</tr>
+`).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400">No supervisors match your search.</td></tr>`;
+}
+function openConnectModal() {
+document.getElementById('input-live-sheet-id').value = safeLocalGet(LIVE_SHEET_OVERRIDE_KEY) || '';
+document.getElementById('modal-connect').classList.remove('hidden');
+}
+function closeConnectModal() {
+document.getElementById('modal-connect').classList.add('hidden');
+}
+async function applyLiveSheetId() {
+const raw = document.getElementById('input-live-sheet-id').value.trim();
+const match = raw.match(/\/d\/([a-zA-Z0-9-_]+)/);
+const id = match ? match[1] : raw;
+if (!id) {
+showToast('Please paste a valid Google Sheet URL or ID.', 'error');
+return;
+}
+try { localStorage.setItem(LIVE_SHEET_OVERRIDE_KEY, id); } catch (_) {}
+closeConnectModal();
+await loadPortalData();
+}
+async function resetToDemoSheet() {
+try { localStorage.removeItem(LIVE_SHEET_OVERRIDE_KEY); } catch (_) {}
+closeConnectModal();
+await loadPortalData();
+}
+async function fetchTextWithTimeout(url, timeoutMs) {
+const ctrl = new AbortController();
+const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+try {
+const res = await fetch(url, { signal: ctrl.signal });
+if (!res.ok) throw new Error(`HTTP ${res.status}`);
+return await res.text();
+} finally {
+clearTimeout(timer);
+}
+}
+function parseCsvToObjects(csvText) {
+const rows = [];
+let row = [];
+let field = '';
+let inQuotes = false;
+for (let i = 0; i < csvText.length; i++) {
+const ch = csvText[i];
+const next = csvText[i + 1];
+if (inQuotes) {
+if (ch === '"' && next === '"') { field += '"'; i++; }
+else if (ch === '"') { inQuotes = false; }
+else { field += ch; }
+} else {
+if (ch === '"') { inQuotes = true; }
+else if (ch === ',') { row.push(field.trim()); field = ''; }
+else if (ch === '\n' || (ch === '\r' && next === '\n')) {
+if (ch === '\r') i++;
+row.push(field.trim());
+rows.push(row);
+row = [];
+field = '';
+} else { field += ch; }
+}
+}
+if (field.length > 0 || row.length > 0) {
+row.push(field.trim());
+rows.push(row);
+}
+if (rows.length < 2) return [];
+const headers = rows[0].map(h => h.replace(/^\uFEFF/, '').trim());
+return rows.slice(1).map(r => {
+const obj = {};
+headers.forEach((h, idx) => { obj[h] = r[idx] !== undefined ? r[idx] : ''; });
+return obj;
+});
+}
+function daysUntilDateMY(str) {
+const m = String(str || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+if (!m) return null;
+const target = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+const now = new Date();
+now.setHours(0, 0, 0, 0);
+return Math.round((target - now) / (1000 * 60 * 60 * 24));
+}
+function safeLocalGet(key) {
+try { return localStorage.getItem(key) || ''; } catch (_) { return ''; }
+}
+function showToast(msg, type = 'info') {
+const box = document.getElementById('toast-container');
+const cls = {
+success: 'bg-emerald-700 text-white border-emerald-500',
+error: 'bg-rose-700 text-white border-rose-500',
+info: 'bg-slate-800 text-white border-slate-600'
+};
+const el = document.createElement('div');
+el.className = `pointer-events-auto max-w-sm px-4 py-2.5 rounded-xl border shadow-lg text-xs font-semibold transition-all duration-300 ${cls[type] || cls.info}`;
+el.textContent = msg;
+box.appendChild(el);
+setTimeout(() => {
+el.style.opacity = '0';
+el.style.transform = 'translateY(8px)';
+setTimeout(() => el.remove(), 300);
+}, 3600);
+}
+function escapeHtml(s) {
+return String(s || '')
+.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function escapeJs(s) {
+return String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}</script>
+</body>
+</html>
