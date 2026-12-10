@@ -93,12 +93,12 @@
       <div class="flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
         <span id="data-mode-text">
-          <strong>Preview / Demo Mode:</strong> Displaying sample records. Configure <code>PUBLIC_SHEET_ID</code> inside <code>index.html</code> to connect your live MOH Public Sheet.
+          <strong>Setup Required:</strong> Configure <code>PUBLIC_SHEET_ID</code> inside <code>index.html</code> to load your live MOH Public Sheet.
         </span>
       </div>
       <div class="flex items-center gap-2">
         <button onclick="openConnectModal()" class="px-2.5 py-1 rounded-lg bg-amber-200/80 hover:bg-amber-300 text-amber-950 font-semibold transition">
-          Test Live Sheet ID
+          Connect Sheet ID
         </button>
         <button onclick="refreshLiveData()" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-semibold transition">
           Reload Data
@@ -145,7 +145,7 @@
             Trainee Companion (20 Modules)
           </button>
           <button onclick="switchTab('directory')" id="nav-directory" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold transition text-slate-200 hover:bg-white/10">
-            46 Hospitals &amp; Supervisors
+            Facilities &amp; Supervisors
           </button>
         </nav>
       </div>
@@ -166,8 +166,8 @@
           <div>
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
               <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-moh-50 border border-moh-200 text-moh-800 text-[11px] font-bold">
-                <span id="live-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                <span id="live-pill-text">Public National IPC Registry (Zero PII Exposed)</span>
+                <span id="live-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                <span id="live-pill-text">Connecting to MOH Public Registry...</span>
               </div>
               <button onclick="refreshLiveData()" title="Refresh registry data" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-semibold transition">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -213,7 +213,6 @@
           <div>
             <div class="flex items-center justify-between gap-2 mb-1.5">
               <span class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Official Authenticity Check</span>
-              <button id="btn-demo-qr" onclick="runDemoQrVerification()" class="hidden text-[11px] underline text-moh-100 hover:text-white">Try Demo QR Check</button>
             </div>
             <h3 class="text-lg font-extrabold tracking-tight">Verify Printed / PDF Certificate</h3>
             <p class="text-xs text-moh-100/85 mt-1">
@@ -273,14 +272,14 @@
           <div class="text-[11px] text-slate-500 mt-0.5">&le;6m pre-expiry / &le;12m grace</div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Phase I Hospitals</div>
-          <div id="kpi-hospitals" class="text-2xl sm:text-3xl font-extrabold text-moh-700 mt-1">46</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">MOH (39) &bull; MOHE (6) &bull; MOD (1)</div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Listed Facilities</div>
+          <div id="kpi-hospitals" class="text-2xl sm:text-3xl font-extrabold text-moh-700 mt-1">0</div>
+          <div id="kpi-hospitals-sub" class="text-[11px] text-slate-500 mt-0.5">MOH (0) &bull; MOHE (0) &bull; MOD (0)</div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 col-span-2 sm:col-span-1">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">States Covered</div>
-          <div id="kpi-states" class="text-2xl sm:text-3xl font-extrabold text-indigo-700 mt-1">0</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">Across 16 states &amp; FTs</div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Supervisors / States</div>
+          <div id="kpi-supervisors" class="text-2xl sm:text-3xl font-extrabold text-indigo-700 mt-1">0</div>
+          <div id="kpi-states-sub" class="text-[11px] text-slate-500 mt-0.5">0 states with active MOs</div>
         </div>
       </div>
 
@@ -291,7 +290,7 @@
               Interactive National IPC Coverage Map
             </h2>
             <p class="text-xs text-slate-500">
-              Click any Malaysian State bubble or Phase I Hospital pin to inspect officer counts and filter the directory.
+              Click any Malaysian State bubble or Hospital pin to inspect officer counts, assigned supervisors, and filter the directory.
             </p>
           </div>
 
@@ -301,7 +300,7 @@
                 By State (16)
               </button>
               <button onclick="setMapLayerMode('hospitals')" id="map-layer-hospitals" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
-                46 Phase I Hospitals
+                Facilities (<span id="map-hosp-count">0</span>)
               </button>
             </div>
 
@@ -337,7 +336,7 @@
             <h3 class="text-sm font-extrabold text-slate-900">Supervision Implementation Model</h3>
             <div id="phase-bars-container" class="space-y-3"></div>
             <p class="text-[11px] text-slate-500 pt-1">
-              Aligned with Circular <strong>KKM.600-1/3/313 JLD 3 (63)</strong> effective 1 January 2027: Phase I (Onsite Supervision at 46 listed hospitals) &amp; Phase II (Hybrid Cluster Out-of-Site Supervision).
+              Aligned with Circular <strong>KKM.600-1/3/313 JLD 3 (63)</strong> effective 1 January 2027: Phase I (Onsite Supervision) &amp; Phase II (Hybrid Cluster Out-of-Site Supervision).
             </p>
           </div>
         </div>
@@ -355,7 +354,7 @@
                   <th class="py-2 px-2 text-center">Certified</th>
                   <th class="py-2 px-2 text-center">Trainees</th>
                   <th class="py-2 px-2 text-center">Renewal</th>
-                  <th class="py-2 pl-2 text-right">Phase I Hosp.</th>
+                  <th class="py-2 pl-2 text-right">Facilities</th>
                 </tr>
               </thead>
               <tbody id="state-breakdown-tbody" class="divide-y divide-slate-100"></tbody>
@@ -556,9 +555,9 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="bg-moh-800 text-white rounded-3xl p-5 shadow-sm">
           <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-400/20 text-amber-200">Phase I &bull; Effective 1 Jan 2027</span>
-          <h3 class="text-base font-extrabold mt-2">Onsite Supervision (46 Listed Facilities)</h3>
+          <h3 class="text-base font-extrabold mt-2">Onsite Supervision Facilities</h3>
           <p class="text-xs text-moh-100/90 mt-1 leading-relaxed">
-            Conducted in 39 MOH hospitals, 6 MOHE university hospitals, and 1 MOD hospital equipped with qualified onsite IPC Supervisors (ID Specialist, Medical Microbiologist, or formal IPC-trained specialist with &ge;5 yrs IPC leadership).
+            Conducted in MOH, MOHE university, and MOD hospitals equipped with qualified onsite IPC Supervisors (ID Specialist, Medical Microbiologist, or formal IPC-trained specialist with &ge;5 yrs IPC leadership).
           </p>
         </div>
         <div class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm">
@@ -573,10 +572,10 @@
       <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-base font-extrabold text-slate-900">Approved IPC Credentialing Supervisors Directory</h3>
-            <p class="text-xs text-slate-500">NSR-registered specialists verified by MOH IPC Unit (private phone/email hidden).</p>
+            <h3 class="text-base font-extrabold text-slate-900">Approved IPC Credentialing Supervisors Directory (<span id="sup-total-count">0</span>)</h3>
+            <p class="text-xs text-slate-500">NSR-registered specialists verified by MOH IPC Unit (synced live from Secretariat registry; private contacts hidden).</p>
           </div>
-          <input type="text" id="sup-search-input" oninput="renderSupervisorsTable()" placeholder="Search supervisor, specialty, or hospital..."
+          <input type="text" id="sup-search-input" oninput="renderSupervisorsTable()" placeholder="Search supervisor, specialty, NSR, or hospital..."
             class="w-full sm:w-72 rounded-xl border border-slate-300 px-3 py-2 text-xs focus:ring-2 focus:ring-moh-600 focus:outline-none" />
         </div>
         <div class="overflow-x-auto">
@@ -587,7 +586,7 @@
                 <th class="py-2.5 px-3">NSR / MMC</th>
                 <th class="py-2.5 px-3">Specialty</th>
                 <th class="py-2.5 px-3">Hospital &amp; State</th>
-                <th class="py-2.5 px-3 text-center">Cluster Ready</th>
+                <th class="py-2.5 px-3 text-center">Role / Cluster</th>
                 <th class="py-2.5 px-3 text-center">Active Trainees</th>
               </tr>
             </thead>
@@ -599,17 +598,22 @@
       <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="text-base font-extrabold text-slate-900">Official Phase I Hospitals List (Lampiran Circular KKM.600-1/3/313 JLD 3 (63))</h3>
-            <p class="text-xs text-slate-500">All 46 gazetted onsite supervision hospitals across MOH, MOHE, and MOD.</p>
+            <h3 class="text-base font-extrabold text-slate-900">Participating Healthcare Facilities (<span id="hosp-total-count">0</span>)</h3>
+            <p class="text-xs text-slate-500">Synced live from MOH Secretariat directory. Multiple supervisors at the same hospital are grouped automatically.</p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <select id="hosp-sector-filter" onchange="renderHospitalsTable()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold bg-white focus:outline-none">
-              <option value="ALL">All Sectors (46)</option>
-              <option value="MOH">MOH Hospitals (39)</option>
-              <option value="MOHE">MOHE University (6)</option>
-              <option value="MOD">MOD Armed Forces (1)</option>
+            <select id="hosp-phase-filter" onchange="renderHospitalsTable()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold bg-white focus:outline-none">
+              <option value="ALL">All Phases</option>
+              <option value="PHASE1">Phase I (Onsite)</option>
+              <option value="PHASE2">Phase II (Cluster)</option>
             </select>
-            <input type="text" id="hosp-search-input" oninput="renderHospitalsTable()" placeholder="Search hospital or state..."
+            <select id="hosp-sector-filter" onchange="renderHospitalsTable()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold bg-white focus:outline-none">
+              <option value="ALL">All Sectors</option>
+              <option value="MOH">MOH Hospitals</option>
+              <option value="MOHE">MOHE University</option>
+              <option value="MOD">MOD Armed Forces</option>
+            </select>
+            <input type="text" id="hosp-search-input" oninput="renderHospitalsTable()" placeholder="Search hospital, state, or supervisor..."
               class="w-full sm:w-60 rounded-xl border border-slate-300 px-3 py-2 text-xs focus:ring-2 focus:ring-moh-600 focus:outline-none" />
           </div>
         </div>
@@ -617,11 +621,12 @@
           <table class="w-full text-left text-xs">
             <thead>
               <tr class="border-b border-slate-200 bg-slate-50 text-[11px] uppercase text-slate-500">
-                <th class="py-2.5 px-3 w-12">#</th>
+                <th class="py-2.5 px-3 w-10">#</th>
                 <th class="py-2.5 px-3">Hospital Name</th>
                 <th class="py-2.5 px-3">State / FT</th>
                 <th class="py-2.5 px-3">Sector</th>
-                <th class="py-2.5 px-3">Implementation Phase</th>
+                <th class="py-2.5 px-3">Phase &amp; Role</th>
+                <th class="py-2.5 px-3">Assigned IPC Supervisor(s)</th>
               </tr>
             </thead>
             <tbody id="hospitals-tbody" class="divide-y divide-slate-100"></tbody>
@@ -648,11 +653,11 @@
   <div id="modal-connect" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-5 sm:p-6 space-y-4 border border-slate-200">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-900">Connect / Test Live Sanitized Public Sheet</h3>
+        <h3 class="text-base font-extrabold text-slate-900">Connect Sanitized Public Sheet</h3>
         <button onclick="closeConnectModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
       </div>
       <p class="text-xs text-slate-600 leading-relaxed">
-        Paste your <strong>Sanitized Public Google Sheet URL or ID</strong> to test live Google Sheets data in this browser. For permanent deployment on GitHub Pages, set <code>PUBLIC_SHEET_ID</code> inside <code>index.html</code>.
+        Paste your <strong>Sanitized Public Google Sheet URL or ID</strong> to test live data in this browser. For permanent GitHub Pages deployment, set <code>PUBLIC_SHEET_ID</code> inside <code>index.html</code>.
       </p>
       <div>
         <label class="block text-xs font-bold text-slate-700 mb-1">Public Google Sheet ID or Full URL</label>
@@ -660,7 +665,7 @@
           class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs font-mono focus:ring-2 focus:ring-moh-600 focus:outline-none" />
       </div>
       <div class="flex justify-end gap-2 pt-1">
-        <button onclick="resetToDemoSheet()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Use Demo Data</button>
+        <button onclick="clearTestSheetOverride()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Clear Override</button>
         <button onclick="closeConnectModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancel</button>
         <button onclick="applyLiveSheetId()" class="px-4 py-2 rounded-xl bg-moh-700 hover:bg-moh-800 text-white text-xs font-bold">Connect Live Sheet</button>
       </div>
@@ -670,7 +675,6 @@
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
-
 const PORTAL_CONFIG = {
 PUBLIC_SHEET_ID: '1Awufnlp9PQVDjSLfPcWPwxMGqsr-QLA1Lo7UlmvTEtE',
 FORM1_ANNEX1_URL: 'https://docs.google.com/forms/d/e/1FAIpQLSfdR3yimCgCi60zE1N7PtTvC2SgCp1u7fuNhE--BIqXgHT8Eg/viewform',
@@ -679,7 +683,6 @@ FORM3_RENEWAL_URL: 'https://docs.google.com/forms/d/e/1FAIpQLSc0EQu7nM1aR5txB_Jn
 FORM4_APPEALS_URL: 'https://docs.google.com/forms/d/e/1FAIpQLScBNHXu5vt8zsCi-MFbcL-OITde4sQVHVAFuVvqxe-qFdIkQA/viewform',
 LIVE_SESSIONS_FORM_URL: 'https://forms.gle/jnwVE7z3TAZuXMjF7'
 };
-
     function buildGvizCsvUrl(sheetId, tabName) {
       return `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}&_t=${Date.now()}`;
     }
@@ -717,76 +720,27 @@ LIVE_SESSIONS_FORM_URL: 'https://forms.gle/jnwVE7z3TAZuXMjF7'
       'malacca': 'Melaka'
     };
 
-    const PHASE1_HOSPITALS_DEFAULT = [
-      { no: 1, name: 'Hospital Kuala Lumpur', state: 'W.P. Kuala Lumpur', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 3.1714, lng: 101.7016 },
-      { no: 2, name: 'Hospital Tuanku Fauziah', state: 'Perlis', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 6.4408, lng: 100.1912 },
-      { no: 3, name: 'Hospital Sultanah Bahiyah, Alor Setar', state: 'Kedah', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 6.1489, lng: 100.4063 },
-      { no: 4, name: 'Hospital Pulau Pinang', state: 'Pulau Pinang', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 5.4172, lng: 100.3114 },
-      { no: 5, name: 'Hospital Raja Permaisuri Bainun, Ipoh', state: 'Perak', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 4.6038, lng: 101.0906 },
-      { no: 6, name: 'Hospital Tengku Ampuan Rahimah, Klang', state: 'Selangor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 3.0197, lng: 101.4401 },
-      { no: 7, name: "Hospital Tuanku Ja'afar, Seremban", state: 'Negeri Sembilan', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 2.7087, lng: 101.9442 },
-      { no: 8, name: 'Hospital Melaka', state: 'Melaka', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 2.2173, lng: 102.2614 },
-      { no: 9, name: 'Hospital Sultanah Aminah, Johor Bahru', state: 'Johor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 1.4586, lng: 103.7458 },
-      { no: 10, name: 'Hospital Tengku Ampuan Afzan, Kuantan', state: 'Pahang', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 3.8007, lng: 103.3212 },
-      { no: 11, name: 'Hospital Sultanah Nur Zahirah, Kuala Terengganu', state: 'Terengganu', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 5.3249, lng: 103.1516 },
-      { no: 12, name: 'Hospital Raja Perempuan Zainab II, Kota Bharu', state: 'Kelantan', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 6.1246, lng: 102.2458 },
-      { no: 13, name: 'Hospital Queen Elizabeth, Kota Kinabalu', state: 'Sabah', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 5.9585, lng: 116.0736 },
-      { no: 14, name: 'Hospital Umum Sarawak', state: 'Sarawak', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 1.5439, lng: 110.3396 },
-      { no: 15, name: 'Hospital Putrajaya', state: 'W.P. Putrajaya', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 2.9293, lng: 101.6743 },
-      { no: 16, name: 'Hospital Sultan Abdul Halim, Sg. Petani', state: 'Kedah', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 5.6695, lng: 100.5177 },
-      { no: 17, name: 'Hospital Kulim', state: 'Kedah', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 5.3941, lng: 100.5732 },
-      { no: 18, name: 'Hospital Seberang Jaya', state: 'Pulau Pinang', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 5.3945, lng: 100.4083 },
-      { no: 19, name: 'Hospital Taiping', state: 'Perak', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 4.8530, lng: 100.7376 },
-      { no: 20, name: 'Hospital Teluk Intan', state: 'Perak', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 4.0063, lng: 101.0401 },
-      { no: 21, name: 'Hospital Selayang', state: 'Selangor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 3.2423, lng: 101.6462 },
-      { no: 22, name: 'Hospital Sultan Idris Shah, Serdang', state: 'Selangor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 2.9765, lng: 101.7200 },
-      { no: 23, name: 'Hospital Ampang', state: 'Selangor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 3.1282, lng: 101.7634 },
-      { no: 24, name: 'Hospital Sungai Buloh', state: 'Selangor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 3.2199, lng: 101.5831 },
-      { no: 25, name: 'Hospital Tengku Permaisuri Norashikin, Kajang', state: 'Selangor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 2.9930, lng: 101.7927 },
-      { no: 26, name: 'Hospital Shah Alam', state: 'Selangor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 3.0713, lng: 101.4897 },
-      { no: 27, name: 'Hospital Sultan Ismail, Johor Bahru', state: 'Johor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 1.5467, lng: 103.7908 },
-      { no: 28, name: 'Hospital Pakar Sultanah Fatimah, Muar', state: 'Johor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 2.0574, lng: 102.5743 },
-      { no: 29, name: 'Hospital Sultanah Nora Ismail, Batu Pahat', state: 'Johor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 1.8384, lng: 102.9410 },
-      { no: 30, name: 'Hospital Sultan Haji Ahmad Shah, Temerloh', state: 'Pahang', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 3.4557, lng: 102.4534 },
-      { no: 31, name: 'Hospital Sultan Ismail Petra, Kuala Krai', state: 'Kelantan', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 5.5152, lng: 102.2121 },
-      { no: 32, name: 'Hospital Queen Elizabeth II', state: 'Sabah', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 5.9565, lng: 116.0897 },
-      { no: 33, name: 'Hospital Duchess of Kent, Sandakan', state: 'Sabah', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 5.8471, lng: 118.1008 },
-      { no: 34, name: 'Hospital Tawau', state: 'Sabah', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 4.2484, lng: 117.8935 },
-      { no: 35, name: 'Hospital Sibu', state: 'Sarawak', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 2.2994, lng: 111.8861 },
-      { no: 36, name: 'Hospital Miri', state: 'Sarawak', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 4.3746, lng: 113.9977 },
-      { no: 37, name: "Hospital Enche' Besar Hajjah Khalsom, Kluang", state: 'Johor', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 2.0211, lng: 103.3563 },
-      { no: 38, name: 'Hospital Tunku Azizah, Kuala Lumpur', state: 'W.P. Kuala Lumpur', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 3.1731, lng: 101.7034 },
-      { no: 39, name: 'Hospital Wanita & Kanak-Kanak, Likas', state: 'Sabah', sector: 'MOH', phase: 'Phase I (Onsite)', lat: 6.0063, lng: 116.1206 },
-      { no: 40, name: 'Pusat Perubatan Universiti Malaya', state: 'W.P. Kuala Lumpur', sector: 'MOHE', phase: 'Phase I (Onsite)', lat: 3.1129, lng: 101.6534 },
-      { no: 41, name: 'Hospital Canselor Tuanku Muhriz, UKM', state: 'W.P. Kuala Lumpur', sector: 'MOHE', phase: 'Phase I (Onsite)', lat: 3.0992, lng: 101.7258 },
-      { no: 42, name: 'Hospital Pakar Universiti Sains Malaysia', state: 'Kelantan', sector: 'MOHE', phase: 'Phase I (Onsite)', lat: 6.0998, lng: 102.2845 },
-      { no: 43, name: 'Hospital Sultan Abdul Aziz Shah, UPM', state: 'Selangor', sector: 'MOHE', phase: 'Phase I (Onsite)', lat: 2.9806, lng: 101.7186 },
-      { no: 44, name: 'Pusat Perubatan Sultan Ahmad Shah @IIUM', state: 'Pahang', sector: 'MOHE', phase: 'Phase I (Onsite)', lat: 3.8427, lng: 103.3046 },
-      { no: 45, name: 'Hospital Al-Sultan Abdullah, UiTM', state: 'Selangor', sector: 'MOHE', phase: 'Phase I (Onsite)', lat: 3.1995, lng: 101.4508 },
-      { no: 46, name: 'Hospital Angkatan Tentera Tuanku Mizan', state: 'W.P. Kuala Lumpur', sector: 'MOD', phase: 'Phase I (Onsite)', lat: 3.2043, lng: 101.7418 }
-    ];
-
     const ANNEX2_THEORETICAL_MODULES = [
-      { no: 1, title: 'Introduction to Infection Prevention and Control (IPC)', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0074EN+2025_Q1?from=discovery&source=edX' },
-      { no: 2, title: 'Standard precautions: Hand Hygiene (+ HH Australia module)', source: 'WHO Academy & HHA', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0108EN+2025_Q1?from=discovery&source=edX', url2: 'https://hha.org.au/online-learning/complete-a-module' },
-      { no: 3, title: 'Standard precautions: Waste management', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0109EN+2025_Q1?from=discovery&source=edX' },
-      { no: 4, title: 'Standard precautions: Injection safety and needle-stick injury management', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0113EN+2025_Q1?from=discovery&source=edX' },
-      { no: 5, title: 'Standard precautions: Environmental cleaning and Disinfection', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0070EN+2025_Q1?from=discovery&source=edX' },
-      { no: 6, title: 'Standard precaution: Decontamination and sterilization of medical devices', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0110EN+2025_Q1?from=discovery&source=edX' },
-      { no: 7, title: 'Transmission-based Precautions', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0114EN+2025_Q1?from=discovery&source=edX' },
-      { no: 8, title: 'Aseptic non-touch technique (ANTT)', source: 'CME', url: '' },
-      { no: 9, title: 'Prevention of vascular catheters-associated bloodstream infections (CLABSI)', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0099EN+H0099EN_Q4_2024?from=discovery&source=edX' },
-      { no: 10, title: 'Catheter-associated urinary tract infections (CAUTI)', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0072EN+2025_Q1?from=discovery&source=edX' },
-      { no: 11, title: 'Prevention of Healthcare-associated / Ventilator-associated pneumonia (VAP)', source: 'CME', url: '' },
-      { no: 12, title: 'Surgical site infections (SSI)', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0076EN+2025_Q1?from=discovery&source=edX' },
-      { no: 13, title: 'Basic microbiology', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0071EN+2025_Q1?from=discovery&source=edX' },
-      { no: 14, title: 'Healthcare-associated infection surveillance', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0073EN+2025_Q1?from=discovery&source=edX' },
-      { no: 15, title: 'Prevention of antimicrobial resistance and infection prevention and control', source: 'CME', url: '' },
-      { no: 16, title: 'IPC in Renovation & Construction (ICRA)', source: 'CME', url: '' },
-      { no: 17, title: 'Outbreak preparedness, investigation & response in healthcare facilities', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0080EN+2025_Q1?from=discovery&source=edX' },
-      { no: 18, title: 'Leadership and programme management in Infection Prevention and Control (IPC)', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0079EN+2025_Q1?from=discovery&source=edX' },
-      { no: 19, title: 'Infection Prevention and Control (IPC) core components and multimodal strategies', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0078EN+2025_Q1?from=discovery&source=edX' },
-      { no: 20, title: 'Water and Sanitation for Health Facility Improvement Tool (WASH FIT)', source: 'WHO Academy', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0046EN+H0046EN_Q4_2024?source=edX' }
+      { no: 1, title: 'Introduction to Infection Prevention and Control (IPC)', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0074EN+2025_Q1?from=discovery&source=edX' },
+      { no: 2, title: 'Standard precautions: Hand Hygiene (+ HH Australia module)', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0108EN+2025_Q1?from=discovery&source=edX', url2: 'https://hha.org.au/online-learning/complete-a-module' },
+      { no: 3, title: 'Standard precautions: Waste management', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0109EN+2025_Q1?from=discovery&source=edX' },
+      { no: 4, title: 'Standard precautions: Injection safety and needle-stick injury management', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0113EN+2025_Q1?from=discovery&source=edX' },
+      { no: 5, title: 'Standard precautions: Environmental cleaning and Disinfection', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0070EN+2025_Q1?from=discovery&source=edX' },
+      { no: 6, title: 'Standard precaution: Decontamination and sterilization of medical devices', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0110EN+2025_Q1?from=discovery&source=edX' },
+      { no: 7, title: 'Transmission-based Precautions', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0114EN+2025_Q1?from=discovery&source=edX' },
+      { no: 8, title: 'Aseptic non-touch technique (ANTT)', url: '' },
+      { no: 9, title: 'Prevention of vascular catheters-associated bloodstream infections (CLABSI)', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0099EN+H0099EN_Q4_2024?from=discovery&source=edX' },
+      { no: 10, title: 'Catheter-associated urinary tract infections (CAUTI)', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0072EN+2025_Q1?from=discovery&source=edX' },
+      { no: 11, title: 'Prevention of Healthcare-associated / Ventilator-associated pneumonia (VAP)', url: '' },
+      { no: 12, title: 'Surgical site infections (SSI)', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0076EN+2025_Q1?from=discovery&source=edX' },
+      { no: 13, title: 'Basic microbiology', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0071EN+2025_Q1?from=discovery&source=edX' },
+      { no: 14, title: 'Healthcare-associated infection surveillance', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0073EN+2025_Q1?from=discovery&source=edX' },
+      { no: 15, title: 'Prevention of antimicrobial resistance and infection prevention and control', url: '' },
+      { no: 16, title: 'IPC in Renovation & Construction (ICRA)', url: '' },
+      { no: 17, title: 'Outbreak preparedness, investigation & response in healthcare facilities', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0080EN+2025_Q1?from=discovery&source=edX' },
+      { no: 18, title: 'Leadership and programme management in Infection Prevention and Control (IPC)', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0079EN+2025_Q1?from=discovery&source=edX' },
+      { no: 19, title: 'Infection Prevention and Control (IPC) core components and multimodal strategies', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0078EN+2025_Q1?from=discovery&source=edX' },
+      { no: 20, title: 'Water and Sanitation for Health Facility Improvement Tool (WASH FIT)', url: 'https://whoacademy.org/coursewares/course-v1:WHOAcademy-Hosted+H0046EN+H0046EN_Q4_2024?source=edX' }
     ];
 
     const ANNEX2_PRACTICAL_MILESTONES = [
@@ -807,102 +761,11 @@ LIVE_SESSIONS_FORM_URL: 'https://forms.gle/jnwVE7z3TAZuXMjF7'
       { id: 'c4', label: 'Multimodal Strategy QIA Project (>=3 elements): Implemented, presented to HIACC & Final Report attached + Supervisor Final Pass' }
     ];
 
-    const DEMO_REGISTRY = [
-      {
-        Record_ID: 'IPC-2027-0001', Full_Name: 'DR. NURUL HUDA BINTI ABDULLAH', MMC_No: '78901', Designation_Grade: 'Medical Officer UD48', Department: 'Infection Control Unit',
-        Hospital: 'Hospital Sungai Buloh', State: 'Selangor', Sector: 'MOH', Supervision_Phase: 'Phase I - Onsite',
-        Supervisor_Name: "Dato' Dr. Suresh Kumar", Supervisor_Hospital: 'Hospital Sungai Buloh',
-        Application_Type: 'Initial (Annex I)', Approval_Date: '01/07/2025', Training_Deadline: '01/01/2027',
-        Committee_Decision: 'Approved', Committee_Remarks: 'Cohort 1 — Certified IPC Medical Officer',
-        Cert_Serial_No: 'MOH/IPC/CC/2027/001', Verify_Code: 'K8M4P9', Valid_From: '01/01/2027', Valid_Until: '31/12/2029', Live_Status: 'Valid'
-      },
-      {
-        Record_ID: 'IPC-2027-0002', Full_Name: 'DR. TAN WEI JIE', MMC_No: '81234', Designation_Grade: 'Medical Officer UD48', Department: 'Infection Control Unit',
-        Hospital: 'Hospital Pulau Pinang', State: 'Pulau Pinang', Sector: 'MOH', Supervision_Phase: 'Phase I - Onsite',
-        Supervisor_Name: "Dato' Dr. Chow Ting Soo", Supervisor_Hospital: 'Hospital Pulau Pinang',
-        Application_Type: 'Initial (Annex I)', Approval_Date: '15/06/2025', Training_Deadline: '15/12/2026',
-        Committee_Decision: 'Approved', Committee_Remarks: '',
-        Cert_Serial_No: 'MOH/IPC/CC/2027/002', Verify_Code: 'R7N2X4', Valid_From: '01/01/2027', Valid_Until: '31/12/2029', Live_Status: 'Valid'
-      },
-      {
-        Record_ID: 'IPC-2024-0014', Full_Name: 'DR. KAVITHA A/P SUBRAMANIAM', MMC_No: '69450', Designation_Grade: 'Medical Officer UD52', Department: 'Infection Control Unit',
-        Hospital: 'Pusat Perubatan Universiti Malaya', State: 'W.P. Kuala Lumpur', Sector: 'MOHE', Supervision_Phase: 'Phase I - Onsite',
-        Supervisor_Name: 'Prof. Dr. Sasheela Ponnampalavanar', Supervisor_Hospital: 'Pusat Perubatan Universiti Malaya',
-        Application_Type: 'Initial (Annex I)', Approval_Date: '10/01/2023', Training_Deadline: '10/07/2024',
-        Committee_Decision: 'Approved', Committee_Remarks: 'Eligible to submit Annex IV renewal via Form 3',
-        Cert_Serial_No: 'MOH/IPC/CC/2024/014', Verify_Code: 'M3V9Q6', Valid_From: '01/03/2024', Valid_Until: '28/02/2027', Live_Status: 'Renewal Window Open'
-      },
-      {
-        Record_ID: 'IPC-2026-0021', Full_Name: 'DR. MOHAMAD FAIZAL BIN HASSAN', MMC_No: '84512', Designation_Grade: 'Medical Officer UD44', Department: 'Infection Control Unit',
-        Hospital: 'Hospital Sultanah Aminah, Johor Bahru', State: 'Johor', Sector: 'MOH', Supervision_Phase: 'Phase I - Onsite',
-        Supervisor_Name: 'Dr. Lee Kok Soon', Supervisor_Hospital: 'Hospital Sultanah Aminah, Johor Bahru',
-        Application_Type: 'Initial (Annex I)', Approval_Date: '15/02/2026', Training_Deadline: '15/08/2027',
-        Committee_Decision: 'Enrolled - Training', Committee_Remarks: 'Completed 14/20 WHO Academy modules',
-        Cert_Serial_No: '', Verify_Code: '', Valid_From: '', Valid_Until: '', Live_Status: 'Training In Progress'
-      },
-      {
-        Record_ID: 'IPC-2025-0030', Full_Name: 'DR. SITI AISYAH BINTI RAHMAN', MMC_No: '88320', Designation_Grade: 'Medical Officer UD48', Department: 'Infection Control Unit',
-        Hospital: 'Hospital Queen Elizabeth, Kota Kinabalu', State: 'Sabah', Sector: 'MOH', Supervision_Phase: 'Phase I - Onsite',
-        Supervisor_Name: 'Dr. Lee Heng Gee', Supervisor_Hospital: 'Hospital Queen Elizabeth, Kota Kinabalu',
-        Application_Type: 'Initial (Annex I)', Approval_Date: '20/08/2025', Training_Deadline: '20/02/2027',
-        Committee_Decision: 'Enrolled - Training', Committee_Remarks: 'Finalizing HIACC Multimodal QIA presentation',
-        Cert_Serial_No: '', Verify_Code: '', Valid_From: '', Valid_Until: '', Live_Status: 'Training In Progress'
-      },
-      {
-        Record_ID: 'IPC-2027-0003', Full_Name: 'DR. LIM JIA HUI', MMC_No: '76109', Designation_Grade: 'Medical Officer UD52', Department: 'Infection Control Unit',
-        Hospital: 'Hospital Umum Sarawak', State: 'Sarawak', Sector: 'MOH', Supervision_Phase: 'Phase I - Onsite',
-        Supervisor_Name: 'Dr. Chua Hock Hin', Supervisor_Hospital: 'Hospital Umum Sarawak',
-        Application_Type: 'Renewal (Annex IV)', Approval_Date: '01/05/2023', Training_Deadline: '',
-        Committee_Decision: 'Approved', Committee_Remarks: 'Renewed credential (continuing serial)',
-        Cert_Serial_No: 'MOH/IPC/CC/2027/003', Verify_Code: 'T5H8W2', Valid_From: '01/01/2027', Valid_Until: '31/12/2029', Live_Status: 'Valid'
-      },
-      {
-        Record_ID: 'IPC-2027-0004', Full_Name: 'MEJAR (DR.) AHMAD SYAFIQ BIN ZULKIFLI', MMC_No: '80215', Designation_Grade: 'Medical Officer', Department: 'Infection Control Unit',
-        Hospital: 'Hospital Angkatan Tentera Tuanku Mizan', State: 'W.P. Kuala Lumpur', Sector: 'MOD', Supervision_Phase: 'Phase I - Onsite',
-        Supervisor_Name: 'Dr. Sahlawati binti Mustakim', Supervisor_Hospital: 'Hospital Angkatan Tentera Tuanku Mizan',
-        Application_Type: 'Initial (Annex I)', Approval_Date: '10/08/2025', Training_Deadline: '10/02/2027',
-        Committee_Decision: 'Approved', Committee_Remarks: '',
-        Cert_Serial_No: 'MOH/IPC/CC/2027/004', Verify_Code: 'P9C6D3', Valid_From: '01/01/2027', Valid_Until: '31/12/2029', Live_Status: 'Valid'
-      },
-      {
-        Record_ID: 'IPC-2026-0044', Full_Name: 'DR. NUR AZLINA BINTI ISMAIL', MMC_No: '87741', Designation_Grade: 'Medical Officer UD44', Department: 'Infection Control Unit',
-        Hospital: 'Hospital Besut (Cluster Terengganu)', State: 'Terengganu', Sector: 'MOH', Supervision_Phase: 'Phase II - Cluster',
-        Supervisor_Name: "Dato' Dr. Ahmad Kashfi", Supervisor_Hospital: 'Hospital Sultanah Nur Zahirah, Kuala Terengganu',
-        Application_Type: 'Initial (Annex I)', Approval_Date: '30/05/2026', Training_Deadline: '30/11/2027',
-        Committee_Decision: 'Enrolled - Training', Committee_Remarks: 'Cluster hybrid supervision',
-        Cert_Serial_No: '', Verify_Code: '', Valid_From: '', Valid_Until: '', Live_Status: 'Training In Progress'
-      },
-      {
-        Record_ID: 'IPC-2023-0009', Full_Name: 'DR. RAJESH A/L MOHAN', MMC_No: '65902', Designation_Grade: 'Medical Officer UD52', Department: 'Infection Control Unit',
-        Hospital: 'Hospital Raja Permaisuri Bainun, Ipoh', State: 'Perak', Sector: 'MOH', Supervision_Phase: 'Phase I - Onsite',
-        Supervisor_Name: "Dato' Dr. Ker Hong Bee", Supervisor_Hospital: 'Hospital Raja Permaisuri Bainun, Ipoh',
-        Application_Type: 'Initial (Annex I)', Approval_Date: '01/01/2022', Training_Deadline: '01/07/2023',
-        Committee_Decision: 'Approved', Committee_Remarks: 'Eligible for Annex IV Renewal before 31/07/2027',
-        Cert_Serial_No: 'MOH/IPC/CC/2023/009', Verify_Code: 'Z4B7N8', Valid_From: '01/08/2023', Valid_Until: '31/07/2026', Live_Status: 'Expired - Grace Period'
-      },
-      {
-        Record_ID: 'IPC-2026-0051', Full_Name: 'DR. FARHANA BINTI YUSOF', MMC_No: '91004', Designation_Grade: 'Medical Officer UD48', Department: 'Infection Control Unit',
-        Hospital: 'Hospital Sultanah Bahiyah, Alor Setar', State: 'Kedah', Sector: 'MOH', Supervision_Phase: 'Phase I - Onsite',
-        Supervisor_Name: 'Dr. Low Lee Lee', Supervisor_Hospital: 'Hospital Sultanah Bahiyah, Alor Setar',
-        Application_Type: 'Initial (Annex I)', Approval_Date: '01/09/2025', Training_Deadline: '01/03/2027',
-        Committee_Decision: 'Pending Completion', Committee_Remarks: 'Form 2 Completion Packet under Secretariat review',
-        Cert_Serial_No: '', Verify_Code: '', Valid_From: '', Valid_Until: '', Live_Status: 'Pending Completion Review'
-      }
-    ];
-
-    const DEMO_SUPERVISORS = [
-      { Supervisor_Name: "Dato' Dr. Suresh Kumar", NSR_No: 'NSR 123456', Specialty: 'Infectious Diseases (Adult)', Hospital: 'Hospital Sungai Buloh', State: 'Selangor', Sector: 'MOH', Cluster_Supervision_Available: 'Yes', Active_Trainees_Count: 3 },
-      { Supervisor_Name: "Dato' Dr. Chow Ting Soo", NSR_No: 'NSR 124501', Specialty: 'Infectious Diseases (Adult)', Hospital: 'Hospital Pulau Pinang', State: 'Pulau Pinang', Sector: 'MOH', Cluster_Supervision_Available: 'Yes', Active_Trainees_Count: 2 },
-      { Supervisor_Name: "Dato' Dr. Ker Hong Bee", NSR_No: 'NSR 125112', Specialty: 'Infectious Diseases (Adult)', Hospital: 'Hospital Raja Permaisuri Bainun, Ipoh', State: 'Perak', Sector: 'MOH', Cluster_Supervision_Available: 'Yes', Active_Trainees_Count: 2 },
-      { Supervisor_Name: 'Prof. Dr. Sasheela Ponnampalavanar', NSR_No: 'NSR 126008', Specialty: 'Infectious Diseases (Adult)', Hospital: 'Pusat Perubatan Universiti Malaya', State: 'W.P. Kuala Lumpur', Sector: 'MOHE', Cluster_Supervision_Available: 'Yes', Active_Trainees_Count: 2 },
-      { Supervisor_Name: 'Dr. Lee Heng Gee', NSR_No: 'NSR 127319', Specialty: 'Infectious Diseases (Adult)', Hospital: 'Hospital Queen Elizabeth, Kota Kinabalu', State: 'Sabah', Sector: 'MOH', Cluster_Supervision_Available: 'Yes', Active_Trainees_Count: 1 },
-      { Supervisor_Name: 'Dr. Chua Hock Hin', NSR_No: 'NSR 128440', Specialty: 'Infectious Diseases (Adult)', Hospital: 'Hospital Umum Sarawak', State: 'Sarawak', Sector: 'MOH', Cluster_Supervision_Available: 'Yes', Active_Trainees_Count: 1 }
-    ];
-
     let registryData = [];
-    let hospitalsData = [...PHASE1_HOSPITALS_DEFAULT];
+    let hospitalsData = [];
     let supervisorsData = [];
     let isLiveMode = false;
+    let isLoadingData = true;
 
     let activeStatusFilter = 'ALL';
     let activeStateFilter = '';
@@ -942,7 +805,7 @@ LIVE_SESSIONS_FORM_URL: 'https://forms.gle/jnwVE7z3TAZuXMjF7'
       loadTraineeTrackerState();
       renderTraineeCompanion();
       updateBasemapButtonsUI();
-      await loadPortalData();
+      await loadPortalData(true);
       checkUrlQrVerificationParams();
     });
 
@@ -979,8 +842,7 @@ LIVE_SESSIONS_FORM_URL: 'https://forms.gle/jnwVE7z3TAZuXMjF7'
         return '';
       };
 
-      const rawState = pick('State');
-      const normState = normalizeStateName(rawState);
+      const normState = normalizeStateName(pick('State'));
       const decision = pick('Committee_Decision', 'Workflow_Stage');
       const appType = pick('Application_Type', 'Cert_Type');
       const liveStatus = pick('Live_Status', 'Computed_Status') || decision || 'Pending Review';
@@ -1021,35 +883,102 @@ LIVE_SESSIONS_FORM_URL: 'https://forms.gle/jnwVE7z3TAZuXMjF7'
       };
     }
 
-    function extractSupervisorsFromHospitalsCsv(csvText, registryList) {
-      const rows = parseCsvToObjects(csvText).filter(r => r.Supervisor_Name && String(r.Supervisor_Name).trim() !== '');
-      return rows.map(r => {
-        const supName = String(r.Supervisor_Name).trim();
-        const activeCount = registryList.filter(m =>
-          String(m.Supervisor_Name || '').toLowerCase() === supName.toLowerCase() &&
-          isTrainingStatus(m.Live_Status)
-        ).length;
-        return {
-          Supervisor_Name: supName,
-          NSR_No: r.Supervisor_NSR || '-',
-          Specialty: r.Supervisor_Specialty || 'ID / Micro',
-          Hospital: r.Hospital_Name || '-',
-          State: normalizeStateName(r.State || ''),
-          Sector: r.Sector || 'MOH',
-          Cluster_Supervision_Available: String(r.Cluster_Lead_Status || '').toLowerCase().includes('lead') ? 'Yes' : 'Onsite',
-          Active_Trainees_Count: activeCount
-        };
+    function parseCoordValue(val) {
+      const n = parseFloat(String(val || '').trim());
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function normalizePhaseLabel(raw) {
+      const s = String(raw || '').trim();
+      const lower = s.toLowerCase();
+      if (lower.includes('ii') || lower.includes('2') || lower.includes('cluster')) return 'Phase II';
+      return 'Phase I';
+    }
+
+    function parseAndGroupHospitals(csvText, registryList) {
+      const rawRows = parseCsvToObjects(csvText);
+      const hospMap = new Map();
+      const supList = [];
+      let seq = 1;
+
+      rawRows.forEach(r => {
+        const name = String(r.Hospital_Name || r.Hospital || '').trim();
+        if (!name) return;
+
+        const key = name.toLowerCase();
+        const state = normalizeStateName(r.State || '');
+        const sector = (String(r.Sector || 'MOH').trim().toUpperCase()) || 'MOH';
+        const phase = normalizePhaseLabel(r.Phase || 'Phase I');
+        const clusterRole = String(r.Cluster_Lead_Status || '').trim();
+        const lat = parseCoordValue(r.Latitude);
+        const lng = parseCoordValue(r.Longitude);
+        const supName = String(r.Supervisor_Name || '').trim();
+        const supSpec = String(r.Supervisor_Specialty || '').trim();
+        const supNsr = String(r.Supervisor_NSR || '').trim();
+
+        if (!hospMap.has(key)) {
+          hospMap.set(key, {
+            no: seq++,
+            name,
+            state,
+            sector,
+            phase,
+            clusterRole: clusterRole || (phase === 'Phase II' ? 'Cluster' : 'Onsite'),
+            lat,
+            lng,
+            supervisors: []
+          });
+        }
+
+        const entry = hospMap.get(key);
+        if (entry.lat === null && lat !== null) entry.lat = lat;
+        if (entry.lng === null && lng !== null) entry.lng = lng;
+        if (!entry.clusterRole && clusterRole) entry.clusterRole = clusterRole;
+
+        if (supName) {
+          const exists = entry.supervisors.some(s => s.name.toLowerCase() === supName.toLowerCase());
+          if (!exists) {
+            entry.supervisors.push({
+              name: supName,
+              specialty: supSpec || 'IPC Supervisor',
+              nsr: supNsr || '-'
+            });
+          }
+
+          const activeCount = registryList.filter(m =>
+            String(m.Supervisor_Name || '').trim().toLowerCase() === supName.toLowerCase() &&
+            isTrainingStatus(m.Live_Status)
+          ).length;
+
+          supList.push({
+            Supervisor_Name: supName,
+            NSR_No: supNsr || '-',
+            Specialty: supSpec || 'IPC Supervisor',
+            Hospital: name,
+            State: state,
+            Sector: sector,
+            Cluster_Role: clusterRole || phase,
+            Active_Trainees_Count: activeCount
+          });
+        }
       });
+
+      return {
+        hospitals: Array.from(hospMap.values()),
+        supervisors: supList
+      };
     }
 
     async function loadPortalData(silent = false) {
       const sheetId = getActivePublicSheetId();
+      isLoadingData = true;
 
       if (!sheetId) {
-        registryData = DEMO_REGISTRY.map(normalizeRegistryRow);
-        hospitalsData = [...PHASE1_HOSPITALS_DEFAULT];
-        supervisorsData = [...DEMO_SUPERVISORS];
+        registryData = [];
+        hospitalsData = [];
+        supervisorsData = [];
         isLiveMode = false;
+        isLoadingData = false;
         updateDataBanner(false);
         renderAllViews();
         return;
@@ -1057,35 +986,36 @@ LIVE_SESSIONS_FORM_URL: 'https://forms.gle/jnwVE7z3TAZuXMjF7'
 
       try {
         if (!silent) showToast('Refreshing MOH Public Registry...', 'info');
-        const [regCsv, supCsv, hospCsv] = await Promise.all([
+        const [regCsv, hospCsv] = await Promise.all([
           fetchTextWithTimeout(buildGvizCsvUrl(sheetId, 'Public_Registry'), 12000),
-          fetchTextWithTimeout(buildGvizCsvUrl(sheetId, 'Public_Supervisors'), 8000).catch(() => ''),
-          fetchTextWithTimeout(buildGvizCsvUrl(sheetId, 'Public_Hospitals'), 8000).catch(() => '')
+          fetchTextWithTimeout(buildGvizCsvUrl(sheetId, 'Public_Hospitals'), 12000).catch(() => '')
         ]);
 
         const parsedReg = parseCsvToObjects(regCsv).map(normalizeRegistryRow).filter(r => r.Full_Name);
-        if (!parsedReg.length) {
-          throw new Error('Public_Registry tab returned 0 rows (verify Allow Access & Share -> Anyone with link).');
-        }
         registryData = parsedReg;
 
-        let parsedSup = supCsv ? parseCsvToObjects(supCsv).filter(s => s.Supervisor_Name) : [];
-        if (!parsedSup.length && hospCsv) {
-          parsedSup = extractSupervisorsFromHospitalsCsv(hospCsv, registryData);
+        if (hospCsv) {
+          const grouped = parseAndGroupHospitals(hospCsv, registryData);
+          hospitalsData = grouped.hospitals;
+          supervisorsData = grouped.supervisors;
+        } else {
+          hospitalsData = [];
+          supervisorsData = [];
         }
-        supervisorsData = parsedSup.length ? parsedSup : [...DEMO_SUPERVISORS];
-        hospitalsData = [...PHASE1_HOSPITALS_DEFAULT];
+
         isLiveMode = true;
-        updateDataBanner(true, parsedReg.length);
-        if (!silent) showToast(`Synced ${parsedReg.length} public registry record(s).`, 'success');
+        isLoadingData = false;
+        updateDataBanner(true, registryData.length, hospitalsData.length, supervisorsData.length);
+        if (!silent) showToast(`Synced ${registryData.length} officer(s) & ${hospitalsData.length} facility(ies).`, 'success');
       } catch (err) {
         console.warn('Live Sheet load failed:', err);
-        registryData = DEMO_REGISTRY.map(normalizeRegistryRow);
-        hospitalsData = [...PHASE1_HOSPITALS_DEFAULT];
-        supervisorsData = [...DEMO_SUPERVISORS];
+        registryData = [];
+        hospitalsData = [];
+        supervisorsData = [];
         isLiveMode = false;
-        updateDataBanner(false, 0, err.message);
-        showToast('Could not fetch live Sheet — showing demo data.', 'error');
+        isLoadingData = false;
+        updateDataBanner(false, 0, 0, 0, err.message);
+        showToast('Could not connect to MOH Public Sheet.', 'error');
       }
 
       renderAllViews();
@@ -1095,33 +1025,30 @@ LIVE_SESSIONS_FORM_URL: 'https://forms.gle/jnwVE7z3TAZuXMjF7'
       loadPortalData(false);
     }
 
-    function updateDataBanner(live, count = 0, errMsg = '') {
+    function updateDataBanner(live, regCount = 0, hospCount = 0, supCount = 0, errMsg = '') {
       const banner = document.getElementById('data-mode-banner');
       const text = document.getElementById('data-mode-text');
       const liveDot = document.getElementById('live-dot');
       const livePill = document.getElementById('live-pill-text');
-      const demoQrBtn = document.getElementById('btn-demo-qr');
 
       if (live) {
         if (isDebugMode) {
           banner.classList.remove('hidden');
           banner.className = 'bg-emerald-50 border-b border-emerald-200 text-emerald-900 text-xs px-4 py-2';
-          text.innerHTML = `<strong>Debug Mode (Live):</strong> Reading <strong>${count}</strong> sanitized public record(s) from MOH Public Google Sheet.`;
+          text.innerHTML = `<strong>Debug Mode (Live):</strong> ${regCount} officer(s), ${hospCount} facility(ies), ${supCount} supervisor(s) loaded from MOH Public Sheet.`;
         } else {
           banner.classList.add('hidden');
         }
         liveDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-        livePill.textContent = 'Live MOH National IPC Registry (Zero PII Exposed)';
-        demoQrBtn.classList.add('hidden');
+        livePill.textContent = 'Live MOH National IPC Registry';
       } else {
         banner.classList.remove('hidden');
         banner.className = 'bg-amber-50 border-b border-amber-200 text-amber-900 text-xs px-4 py-2';
         text.innerHTML = errMsg
-          ? `<strong>Demo Fallback:</strong> ${escapeHtml(errMsg)}. Displaying sample data.`
-          : `<strong>Preview / Demo Mode:</strong> Displaying sample records. Paste your Sanitized Public Google Sheet ID into <code>PORTAL_CONFIG</code> inside <code>index.html</code> to go live.`;
+          ? `<strong>Connection Notice:</strong> Unable to fetch MOH Public Sheet (${escapeHtml(errMsg)}). Verify Sheet sharing is set to Anyone with the link (Viewer).`
+          : `<strong>Setup Required:</strong> Paste your Sanitized Public Google Sheet ID into <code>PORTAL_CONFIG</code> inside <code>index.html</code> to load live data.`;
         liveDot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
-        livePill.textContent = 'Preview Mode (Sample Registry Data)';
-        demoQrBtn.classList.remove('hidden');
+        livePill.textContent = 'Not Connected to Public Sheet';
       }
     }
 
@@ -1172,13 +1099,6 @@ LIVE_SESSIONS_FORM_URL: 'https://forms.gle/jnwVE7z3TAZuXMjF7'
         return;
       }
       verifyAndShowHero(serial, token);
-    }
-
-    function runDemoQrVerification() {
-      const sample = registryData.find(r => r.Cert_Serial_No && r.Verify_Code) || normalizeRegistryRow(DEMO_REGISTRY[0]);
-      document.getElementById('verify-serial-input').value = sample.Cert_Serial_No;
-      document.getElementById('verify-token-input').value = sample.Verify_Code;
-      verifyAndShowHero(sample.Cert_Serial_No, sample.Verify_Code);
     }
 
     function verifyAndShowHero(serial, token) {
@@ -1345,6 +1265,18 @@ LIVE_SESSIONS_FORM_URL: 'https://forms.gle/jnwVE7z3TAZuXMjF7'
     function renderRegistryList() {
       const q = (document.getElementById('registry-search-input').value || '').trim().toLowerCase();
       const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+      const grid = document.getElementById('registry-results-grid');
+
+      if (!isLiveMode && !registryData.length) {
+        document.getElementById('registry-count-label').textContent = '0';
+        grid.innerHTML = `
+          <div class="md:col-span-2 bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-2">
+            <div class="text-base font-bold text-slate-800">${isLoadingData ? 'Loading MOH Public Registry...' : 'Registry Not Connected Yet'}</div>
+            <p class="text-xs text-slate-500">Configure <code>PUBLIC_SHEET_ID</code> inside <code>index.html</code> (or click Connect Sheet ID in the notice bar above) to display live MOH IPC records.</p>
+          </div>
+        `;
+        return;
+      }
 
       const filtered = registryData.filter(r => {
         if (activeStateFilter && r.State.toLowerCase() !== activeStateFilter.toLowerCase()) {
@@ -1364,13 +1296,12 @@ LIVE_SESSIONS_FORM_URL: 'https://forms.gle/jnwVE7z3TAZuXMjF7'
       });
 
       document.getElementById('registry-count-label').textContent = filtered.length;
-      const grid = document.getElementById('registry-results-grid');
 
       if (!filtered.length) {
         grid.innerHTML = `
           <div class="md:col-span-2 bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-2">
             <div class="text-base font-bold text-slate-800">No matching records found</div>
-            <p class="text-xs text-slate-500">Try searching a partial name, MMC number, hospital name, or click Clear Filters.</p>
+            <p class="text-xs text-slate-500">Try searching a partial name, MMC number, hospital name, or click Reset Filters.</p>
             <button onclick="clearSearchFilters()" class="mt-2 px-4 py-2 rounded-xl bg-moh-700 text-white text-xs font-bold">Reset Filters</button>
           </div>
         `;
@@ -1482,18 +1413,18 @@ LIVE_SESSIONS_FORM_URL: 'https://forms.gle/jnwVE7z3TAZuXMjF7'
     function computeStateStats() {
       const stats = {};
       Object.keys(STATE_COORDS).forEach(st => {
-        stats[st] = { state: st, valid: 0, trainees: 0, renewal: 0, pending: 0, total: 0, phase1Hosp: 0 };
+        stats[st] = { state: st, valid: 0, trainees: 0, renewal: 0, pending: 0, total: 0, facilities: 0 };
       });
 
       hospitalsData.forEach(h => {
         const st = normalizeStateName(h.state);
-        if (!stats[st]) stats[st] = { state: st, valid: 0, trainees: 0, renewal: 0, pending: 0, total: 0, phase1Hosp: 0 };
-        stats[st].phase1Hosp++;
+        if (!stats[st]) stats[st] = { state: st, valid: 0, trainees: 0, renewal: 0, pending: 0, total: 0, facilities: 0 };
+        stats[st].facilities++;
       });
 
       registryData.forEach(r => {
         const st = normalizeStateName(r.State);
-        if (!stats[st]) stats[st] = { state: st, valid: 0, trainees: 0, renewal: 0, pending: 0, total: 0, phase1Hosp: 0 };
+        if (!stats[st]) stats[st] = { state: st, valid: 0, trainees: 0, renewal: 0, pending: 0, total: 0, facilities: 0 };
         const cs = r.Live_Status || '';
         stats[st].total++;
         if (isValidStatus(cs)) stats[st].valid++;
@@ -1534,17 +1465,25 @@ LIVE_SESSIONS_FORM_URL: 'https://forms.gle/jnwVE7z3TAZuXMjF7'
         phases[ph]++;
       });
 
+      const hospBySec = { MOH: 0, MOHE: 0, MOD: 0 };
+      hospitalsData.forEach(h => {
+        if (hospBySec[h.sector] !== undefined) hospBySec[h.sector]++;
+      });
+
       document.getElementById('kpi-valid').textContent = valid;
       document.getElementById('kpi-trainees').textContent = trainees;
       document.getElementById('kpi-renewal').textContent = renewal;
       document.getElementById('kpi-hospitals').textContent = hospitalsData.length;
-      document.getElementById('kpi-states').textContent = coveredStates.size;
+      document.getElementById('kpi-hospitals-sub').textContent = `MOH (${hospBySec.MOH}) • MOHE (${hospBySec.MOHE}) • MOD (${hospBySec.MOD})`;
+      document.getElementById('kpi-supervisors').textContent = supervisorsData.length;
+      document.getElementById('kpi-states-sub').textContent = `${coveredStates.size} state(s) with active MOs`;
+      document.getElementById('map-hosp-count').textContent = hospitalsData.length;
 
-      const totalRec = Math.max(1, registryData.length);
+      const totalRec = registryData.length;
       const sectorColors = { MOH: 'bg-moh-700', MOHE: 'bg-indigo-600', MOD: 'bg-amber-600' };
       const sectorNames = { MOH: 'Ministry of Health (MOH)', MOHE: 'University Hospitals (MOHE)', MOD: 'Armed Forces (MOD)' };
       document.getElementById('sector-bars-container').innerHTML = Object.keys(sectors).map(k => {
-        const pct = Math.round((sectors[k] / totalRec) * 100);
+        const pct = totalRec ? Math.round((sectors[k] / totalRec) * 100) : 0;
         return `
           <div>
             <div class="flex justify-between text-xs mb-1">
@@ -1559,7 +1498,7 @@ LIVE_SESSIONS_FORM_URL: 'https://forms.gle/jnwVE7z3TAZuXMjF7'
       }).join('');
 
       document.getElementById('phase-bars-container').innerHTML = Object.keys(phases).map((k, idx) => {
-        const pct = Math.round((phases[k] / totalRec) * 100);
+        const pct = totalRec ? Math.round((phases[k] / totalRec) * 100) : 0;
         return `
           <div>
             <div class="flex justify-between text-xs mb-1">
@@ -1574,7 +1513,7 @@ LIVE_SESSIONS_FORM_URL: 'https://forms.gle/jnwVE7z3TAZuXMjF7'
       }).join('');
 
       const stateStats = Object.values(computeStateStats())
-        .sort((a, b) => (b.valid + b.trainees + b.renewal) - (a.valid + a.trainees + a.renewal) || b.phase1Hosp - a.phase1Hosp);
+        .sort((a, b) => (b.valid + b.trainees + b.renewal) - (a.valid + a.trainees + a.renewal) || b.facilities - a.facilities);
 
       document.getElementById('state-breakdown-tbody').innerHTML = stateStats.map(s => `
         <tr onclick="filterByStateAndSwitch('${escapeJs(s.state)}')" class="hover:bg-moh-50/70 cursor-pointer transition">
@@ -1582,7 +1521,7 @@ LIVE_SESSIONS_FORM_URL: 'https://forms.gle/jnwVE7z3TAZuXMjF7'
           <td class="py-2.5 px-2 text-center"><span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 font-bold">${s.valid}</span></td>
           <td class="py-2.5 px-2 text-center"><span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 font-bold">${s.trainees}</span></td>
           <td class="py-2.5 px-2 text-center"><span class="px-2 py-0.5 rounded-full ${s.renewal ? 'bg-amber-100 text-amber-900 font-bold' : 'text-slate-400'}">${s.renewal}</span></td>
-          <td class="py-2.5 pl-2 text-right font-mono text-slate-600">${s.phase1Hosp}</td>
+          <td class="py-2.5 pl-2 text-right font-mono text-slate-600">${s.facilities}</td>
         </tr>
       `).join('');
     }
@@ -1679,10 +1618,10 @@ LIVE_SESSIONS_FORM_URL: 'https://forms.gle/jnwVE7z3TAZuXMjF7'
         const stats = computeStateStats();
         Object.keys(STATE_COORDS).forEach(st => {
           const [lat, lng] = STATE_COORDS[st];
-          const s = stats[st] || { valid: 0, trainees: 0, renewal: 0, total: 0, phase1Hosp: 0 };
+          const s = stats[st] || { valid: 0, trainees: 0, renewal: 0, total: 0, facilities: 0 };
           const hasActivity = s.total > 0;
           const color = s.valid > 0 ? '#0F766E' : (s.trainees > 0 ? '#0284C7' : '#64748B');
-          const size = Math.round(Math.min(40, Math.max(20, 18 + s.total * 4 + s.phase1Hosp * 1.1)));
+          const size = Math.round(Math.min(40, Math.max(20, 18 + s.total * 4 + s.facilities * 1.1)));
           const fontSize = size >= 28 ? '11px' : '9.5px';
 
           const icon = L.divIcon({
@@ -1701,7 +1640,7 @@ LIVE_SESSIONS_FORM_URL: 'https://forms.gle/jnwVE7z3TAZuXMjF7'
                 Certified (Valid): <strong style="color:#047857;">${s.valid}</strong><br>
                 Active Trainees: <strong style="color:#0369A1;">${s.trainees}</strong><br>
                 Renewal / Grace: <strong style="color:#B45309;">${s.renewal}</strong><br>
-                Phase I Hospitals: <strong>${s.phase1Hosp}</strong>
+                Listed Facilities: <strong>${s.facilities}</strong>
               </div>
               <button onclick="filterByStateAndSwitch('${escapeJs(st)}')"
                 style="margin-top:8px;width:100%;padding:6px 10px;border-radius:8px;border:none;background:#0F4C5C;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">
@@ -1716,28 +1655,51 @@ LIVE_SESSIONS_FORM_URL: 'https://forms.gle/jnwVE7z3TAZuXMjF7'
           <div class="font-bold text-slate-700 mb-0.5">State Coverage Legend</div>
           <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#0F766E] inline-block"></span> Active Certified MOs</div>
           <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#0284C7] inline-block"></span> Trainees in Progress</div>
-          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#64748B] opacity-70 inline-block"></span> Phase I Sites Ready</div>
+          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#64748B] opacity-70 inline-block"></span> Facilities Ready</div>
         `;
       } else {
+        const counts = { MOH: 0, MOHE: 0, MOD: 0, PHASE2: 0 };
+        let mappedPins = 0;
+
         hospitalsData.forEach(h => {
-          const pinColor = h.sector === 'MOHE' ? '#4F46E5' : (h.sector === 'MOD' ? '#D97706' : '#0F4C5C');
-          const hospRecords = registryData.filter(r => String(r.Hospital || '').toLowerCase().includes(h.name.toLowerCase().split(',')[0]));
+          if (h.phase === 'Phase II') counts.PHASE2++;
+          if (counts[h.sector] !== undefined) counts[h.sector]++;
+
+          if (h.lat === null || h.lng === null) return;
+          mappedPins++;
+
+          const isPhase2 = h.phase === 'Phase II';
+          const pinColor = isPhase2
+            ? '#0284C7'
+            : (h.sector === 'MOHE' ? '#4F46E5' : (h.sector === 'MOD' ? '#D97706' : '#0F4C5C'));
+          const hospKey = h.name.toLowerCase().split(',')[0].trim();
+          const hospRecords = registryData.filter(r => String(r.Hospital || '').toLowerCase().includes(hospKey));
+          const supCount = h.supervisors.length;
+          const pinSize = supCount > 1 ? 20 : 16;
 
           const icon = L.divIcon({
-            html: `<div class="ipc-map-marker" style="width:16px;height:16px;background:${pinColor};"></div>`,
-            iconSize: [16, 16],
-            iconAnchor: [8, 8],
-            popupAnchor: [0, -10],
+            html: `<div class="ipc-map-marker" style="width:${pinSize}px;height:${pinSize}px;background:${pinColor};font-size:9px;">${supCount > 1 ? supCount : ''}</div>`,
+            iconSize: [pinSize, pinSize],
+            iconAnchor: [pinSize / 2, pinSize / 2],
+            popupAnchor: [0, -(pinSize / 2 + 2)],
             className: ''
           });
 
-          const marker = L.marker([h.lat, h.lng], { icon, title: `${h.name} (${h.sector})` });
+          const supListHtml = supCount
+            ? `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #e2e8f0;font-size:10.5px;color:#334155;">
+                <div style="font-weight:700;color:#475569;margin-bottom:2px;">IPC Supervisor(s) (${supCount}):</div>
+                ${h.supervisors.map(s => `<div style="line-height:1.4;">&bull; <strong>${escapeHtml(s.name)}</strong> <span style="color:#64748b;">(${escapeHtml(s.specialty)})</span></div>`).join('')}
+              </div>`
+            : `<div style="margin-top:5px;font-size:10.5px;color:#94a3b8;font-style:italic;">Supervisor mapping pending</div>`;
+
+          const marker = L.marker([h.lat, h.lng], { icon, title: `${h.name} (${h.sector} • ${h.phase})` });
           marker.bindPopup(`
-            <div style="min-width:210px;">
-              <span style="display:inline-block;padding:2px 7px;border-radius:999px;background:${pinColor};color:#fff;font-size:10px;font-weight:700;margin-bottom:4px;">${escapeHtml(h.sector)} &bull; Phase I</span>
+            <div style="min-width:220px;max-width:270px;">
+              <span style="display:inline-block;padding:2px 7px;border-radius:999px;background:${pinColor};color:#fff;font-size:10px;font-weight:700;margin-bottom:4px;">${escapeHtml(h.sector)} &bull; ${escapeHtml(h.phase)}</span>
               <div style="font-size:12.5px;font-weight:800;color:#0f172a;">${escapeHtml(h.name)}</div>
-              <div style="font-size:11px;color:#475569;margin-top:3px;">State: ${escapeHtml(h.state)}</div>
-              <div style="font-size:11px;color:#0F4C5C;font-weight:700;margin-top:4px;">Listed Officers / Trainees: ${hospRecords.length}</div>
+              <div style="font-size:11px;color:#475569;margin-top:2px;">State: ${escapeHtml(h.state)}</div>
+              <div style="font-size:11px;color:#0F4C5C;font-weight:700;margin-top:3px;">Listed Officers / Trainees: ${hospRecords.length}</div>
+              ${supListHtml}
               <button onclick="filterByHospitalFromMap('${escapeJs(h.name.split(',')[0])}')"
                 style="margin-top:8px;width:100%;padding:6px 10px;border-radius:8px;border:none;background:#0F4C5C;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">
                 Filter This Hospital &rarr;
@@ -1748,10 +1710,11 @@ LIVE_SESSIONS_FORM_URL: 'https://forms.gle/jnwVE7z3TAZuXMjF7'
         });
 
         legend.innerHTML = `
-          <div class="font-bold text-slate-700 mb-0.5">46 Phase I Hospitals</div>
-          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#0F4C5C] inline-block"></span> MOH Hospitals (39)</div>
-          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#4F46E5] inline-block"></span> MOHE University (6)</div>
-          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#D97706] inline-block"></span> MOD Tuanku Mizan (1)</div>
+          <div class="font-bold text-slate-700 mb-0.5">Mapped Facilities (${mappedPins}/${hospitalsData.length})</div>
+          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#0F4C5C] inline-block"></span> MOH Phase I (${counts.MOH})</div>
+          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#4F46E5] inline-block"></span> MOHE University (${counts.MOHE})</div>
+          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#D97706] inline-block"></span> MOD Armed Forces (${counts.MOD})</div>
+          ${counts.PHASE2 > 0 ? `<div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#0284C7] inline-block"></span> Phase II Cluster (${counts.PHASE2})</div>` : ''}
         `;
       }
     }
@@ -1954,50 +1917,85 @@ LIVE_SESSIONS_FORM_URL: 'https://forms.gle/jnwVE7z3TAZuXMjF7'
 
     function renderHospitalsTable() {
       const sector = document.getElementById('hosp-sector-filter').value;
+      const phaseFilter = document.getElementById('hosp-phase-filter').value;
       const q = (document.getElementById('hosp-search-input').value || '').trim().toLowerCase();
 
       const rows = hospitalsData.filter(h => {
         if (sector !== 'ALL' && h.sector !== sector) return false;
-        if (q && !`${h.name} ${h.state} ${h.sector}`.toLowerCase().includes(q)) return false;
+        if (phaseFilter === 'PHASE1' && h.phase !== 'Phase I') return false;
+        if (phaseFilter === 'PHASE2' && h.phase !== 'Phase II') return false;
+        if (q) {
+          const supText = h.supervisors.map(s => `${s.name} ${s.specialty} ${s.nsr}`).join(' ');
+          if (!`${h.name} ${h.state} ${h.sector} ${h.phase} ${h.clusterRole} ${supText}`.toLowerCase().includes(q)) return false;
+        }
         return true;
       });
+
+      document.getElementById('hosp-total-count').textContent = hospitalsData.length;
 
       const sectorBadge = (s) => s === 'MOHE'
         ? 'bg-indigo-100 text-indigo-800'
         : (s === 'MOD' ? 'bg-amber-100 text-amber-900' : 'bg-moh-100 text-moh-800');
 
-      document.getElementById('hospitals-tbody').innerHTML = rows.map(h => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-2.5 px-3 font-mono text-slate-400">${h.no}</td>
-          <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(h.name)}</td>
-          <td class="py-2.5 px-3 text-slate-600">${escapeHtml(h.state)}</td>
-          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${sectorBadge(h.sector)}">${escapeHtml(h.sector)}</span></td>
-          <td class="py-2.5 px-3 text-emerald-700 font-semibold">${escapeHtml(h.phase)}</td>
-        </tr>
-      `).join('') || `<tr><td colspan="5" class="py-6 text-center text-slate-400">No hospitals match your filter.</td></tr>`;
+      const phaseBadge = (p) => p === 'Phase II'
+        ? 'bg-sky-100 text-sky-800'
+        : 'bg-emerald-100 text-emerald-800';
+
+      document.getElementById('hospitals-tbody').innerHTML = rows.map((h, i) => {
+        const supCell = h.supervisors.length
+          ? `<div class="space-y-1">${h.supervisors.map(s => `
+              <div class="text-[11px] leading-snug">
+                <span class="font-bold text-slate-800">${escapeHtml(s.name)}</span>
+                <span class="text-slate-500">(${escapeHtml(s.specialty)}${s.nsr && s.nsr !== '-' ? `, ${escapeHtml(s.nsr)}` : ''})</span>
+              </div>
+            `).join('')}</div>`
+          : `<span class="text-[11px] text-slate-400 italic">Pending mapping</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50 align-top">
+            <td class="py-2.5 px-3 font-mono text-slate-400">${i + 1}</td>
+            <td class="py-2.5 px-3">
+              <div class="font-bold text-slate-800">${escapeHtml(h.name)}</div>
+              ${h.supervisors.length > 1 ? `<span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-moh-50 text-moh-700 border border-moh-200 text-[10px] font-bold">${h.supervisors.length} Supervisors</span>` : ''}
+            </td>
+            <td class="py-2.5 px-3 text-slate-600">${escapeHtml(h.state)}</td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${sectorBadge(h.sector)}">${escapeHtml(h.sector)}</span></td>
+            <td class="py-2.5 px-3">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${phaseBadge(h.phase)}">${escapeHtml(h.phase)}</span>
+              ${h.clusterRole ? `<div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(h.clusterRole)}</div>` : ''}
+            </td>
+            <td class="py-2.5 px-3">${supCell}</td>
+          </tr>
+        `;
+      }).join('') || `<tr><td colspan="6" class="py-8 text-center text-slate-400">${hospitalsData.length ? 'No facilities match your filter.' : 'No facilities loaded yet. Connect Public Sheet or run Menu #11 in Master Sheet.'}</td></tr>`;
     }
 
     function renderSupervisorsTable() {
       const q = (document.getElementById('sup-search-input').value || '').trim().toLowerCase();
+      document.getElementById('sup-total-count').textContent = supervisorsData.length;
+
       const rows = supervisorsData.filter(s => {
         if (!q) return true;
-        return `${s.Supervisor_Name} ${s.Specialty} ${s.Hospital} ${s.State} ${s.NSR_No}`.toLowerCase().includes(q);
+        return `${s.Supervisor_Name} ${s.Specialty} ${s.Hospital} ${s.State} ${s.NSR_No} ${s.Cluster_Role}`.toLowerCase().includes(q);
       });
 
-      document.getElementById('supervisors-tbody').innerHTML = rows.map(s => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHtml(s.Supervisor_Name)}</td>
-          <td class="py-2.5 px-3 font-mono text-slate-600">${escapeHtml(s.NSR_No || s.MMC_No || '-')}</td>
-          <td class="py-2.5 px-3 text-slate-700">${escapeHtml(s.Specialty || '-')}</td>
-          <td class="py-2.5 px-3 text-slate-700">${escapeHtml(s.Hospital || '-')} <span class="text-slate-400">(${escapeHtml(s.State || '-')})</span></td>
-          <td class="py-2.5 px-3 text-center">
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${String(s.Cluster_Supervision_Available).toLowerCase() === 'yes' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">
-              ${escapeHtml(s.Cluster_Supervision_Available || 'Yes')}
-            </span>
-          </td>
-          <td class="py-2.5 px-3 text-center font-bold text-moh-800">${escapeHtml(s.Active_Trainees_Count ?? '0')}</td>
-        </tr>
-      `).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400">No supervisors match your search.</td></tr>`;
+      document.getElementById('supervisors-tbody').innerHTML = rows.map(s => {
+        const isLead = String(s.Cluster_Role || '').toLowerCase().includes('lead') || String(s.Cluster_Role || '').toLowerCase().includes('national');
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHtml(s.Supervisor_Name)}</td>
+            <td class="py-2.5 px-3 font-mono text-slate-600">${escapeHtml(s.NSR_No || '-')}</td>
+            <td class="py-2.5 px-3 text-slate-700">${escapeHtml(s.Specialty || '-')}</td>
+            <td class="py-2.5 px-3 text-slate-700">${escapeHtml(s.Hospital || '-')} <span class="text-slate-400">(${escapeHtml(s.State || '-')})</span></td>
+            <td class="py-2.5 px-3 text-center">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isLead ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}">
+                ${escapeHtml(s.Cluster_Role || 'Onsite')}
+              </span>
+            </td>
+            <td class="py-2.5 px-3 text-center font-bold text-moh-800">${escapeHtml(s.Active_Trainees_Count ?? '0')}</td>
+          </tr>
+        `;
+      }).join('') || `<tr><td colspan="6" class="py-8 text-center text-slate-400">${supervisorsData.length ? 'No supervisors match your search.' : 'No supervisors entered in Phase1_Hospitals_Supervisors yet.'}</td></tr>`;
     }
 
     function openConnectModal() {
@@ -2022,7 +2020,7 @@ LIVE_SESSIONS_FORM_URL: 'https://forms.gle/jnwVE7z3TAZuXMjF7'
       await loadPortalData(false);
     }
 
-    async function resetToDemoSheet() {
+    async function clearTestSheetOverride() {
       try { localStorage.removeItem(LIVE_SHEET_OVERRIDE_KEY); } catch (_) {}
       closeConnectModal();
       await loadPortalData(false);
